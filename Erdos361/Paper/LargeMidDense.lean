@@ -923,14 +923,15 @@ theorem DF_interp {m : ℕ} {z r Q x : ℝ} (hz : 0 ≤ z) (hr : 3 ≤ r) (hx : 
   obtain ⟨b1, b2, b3, b4⟩ := D1
   unfold UF at *
   constructor <;> unfold UF
-  · have := one k k k zero_le_one zero_le_one le_rfl (C := fun x => z * (x - x) + 2 * (z * x) - Q)
+  · have := one k k k (c₁ := 1) (c₂ := 1) (c₃ := 0) zero_le_one zero_le_one le_rfl (C := fun x => z * (x - x) + 2 * (z * x) - Q)
       (A₁ := fun _ => 1 * r) (A₂ := fun _ => r) (A₃ := fun _ => 1)
       (B₁ := fun x => x - (1 - 1) * (1 - x)) (B₂ := fun x => 2 - x) (B₃ := fun _ => 0)
       (fun u v s => by ring) (fun u v s => by ring) (fun u v s => by ring) (fun u v s => by ring)
       (fun u v s => by ring) (fun u v s => by ring) (fun u v s => by ring) hx hx'
       ⟨by linarith, by linarith, one_pos⟩ ⟨by linarith, by linarith, one_pos⟩
-      (by linarith) (by linarith)
-    linarith
+      (le_trans (le_of_eq (by ring)) (sub_nonpos.mpr a1))
+      (le_trans (le_of_eq (by ring)) (sub_nonpos.mpr b1))
+    exact sub_nonpos.mp (le_trans (le_of_eq (by ring)) this)
   · have := one k k k hh hh le_rfl (C := fun x => z * x - Q)
       (A₁ := fun _ => 1 * (r - 1)) (A₂ := fun _ => r - 1) (A₃ := fun _ => 1)
       (B₁ := fun x => x - (1 - 1) * (1 - x)) (B₂ := fun x => 2 - x) (B₃ := fun _ => 0)
@@ -1001,7 +1002,8 @@ theorem lowCount_mid_dense : ∀ (p : ℕ) (r W : ℝ) (A : Prop) (l v β : ℕ 
   have hx1 := h.l_le_one 0
   have hvl := h.v_le_l 0
   have fin := fun (θ y : ℝ) (hy : v 0 ≤ y) (h0 : 0 < θ) (h1 : θ ≤ 1)
-    (D : ∃ w ≤ W, DQ θ w r (l 0) y z) => by
+    (D : ∃ w ≤ W, DQ θ w r (l 0) y z) =>
+    show ∑ i ∈ Finset.range (m + 1), (l i + v i) ≤ ((m + 1 : ℕ) : ℝ) * W by
       obtain ⟨w, hw, D⟩ := D
       exact dense_of_DF h.toRows hW hzm hm hr3 hx hy h0 h1
         (DF_of_DQ hz0 m h0 hr3.le ((h.v_nonneg 0).trans hy) hw D)

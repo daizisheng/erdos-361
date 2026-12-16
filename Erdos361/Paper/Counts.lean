@@ -46,10 +46,10 @@ theorem lowCount_large : LowCount (11 ≤ ·) := by
   rcases le_or_gt (l 0) (1 / 2) with h0 | h0
   · rcases le_total 7 r with hr | hr
     · exact lowCount_long_sparse p r W A l v β h hp' hr h0 h1
-    · exact lowCount_mid_sparse p r W A l v β h hp' hr h0 h1
+    · exact lowCount_mid_sparse p r W A l v β h hp' hr h0
   · rcases le_total 6 r with hr | hr
     · exact lowCount_long_dense p r W A l v β h hp' hr h0 h1
-    · exact lowCount_mid_dense p r W A l v β h hp' hr h0 h1
+    · exact lowCount_mid_dense p r W A l v β h hp' hr h0
 
 end Erdos361.Paper
 end
