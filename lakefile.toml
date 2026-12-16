@@ -19,4 +19,4 @@ globs = ["Erdos361.Axioms.Check", "Erdos361.Critical.+", "Erdos361.Entry.+", "Er
 name = "Erdos361Layered"
 srcDir = "."
 leanOptions = { pp.unicode.fun = true, relaxedAutoImplicit = false, maxSynthPendingDepth = 3 }
-globs = ["Erdos361", "Erdos361.Axioms.Native", "Erdos361.Layered.Below.+", "Erdos361.Layered.Common.+", "Erdos361.Layered.Exits.+", "Erdos361.Layered.Low.+", "Erdos361.Layered.Reduction.+", "Erdos361.Layered.Upper.+", "Erdos361.Main", "Erdos361.Paper.+"]
+globs = ["Erdos361", "Erdos361.Axioms.Native", "Erdos361.Layered.Below.+", "Erdos361.Layered.Common.+", "Erdos361.Layered.Low.+", "Erdos361.Layered.Reduction.+", "Erdos361.Layered.Upper.+", "Erdos361.Main", "Erdos361.Paper.+"]
