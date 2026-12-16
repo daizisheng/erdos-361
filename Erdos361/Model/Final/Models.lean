@@ -1,5 +1,8 @@
 import Erdos361.Model.Final.Statement
-import Erdos361.W0.SmallRange
+import Erdos361.W0.SingleBand
+import Erdos361.W0.Completion
+import Erdos361.W0.QuotientModel
+import Erdos361.W0.FiniteKneser
 
 noncomputable section
 open Set

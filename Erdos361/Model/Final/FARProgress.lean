@@ -16,7 +16,10 @@ import Mathlib.GroupTheory.QuotientGroup.Basic
 import Mathlib.GroupTheory.Coset.Card
 import Mathlib.Data.ZMod.Basic
 import Erdos361.Model.ZeroFibre.Structure
-import Erdos361.W0.SmallRange
+import Erdos361.W0.SingleBand
+import Erdos361.W0.Completion
+import Erdos361.W0.QuotientModel
+import Erdos361.W0.FiniteKneser
 
 /-! Existing FAR results, reconciled with the exact final-assembly model and
 candidate. The proved local envelope is used only on its verified window.
