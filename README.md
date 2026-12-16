@@ -72,55 +72,39 @@ lake exe cache get      # prebuilt Mathlib
 lake build              # builds both libraries; prints the axioms of the main theorem
 ```
 
-A cold build of the project (Mathlib cached, 128 parallel jobs) takes about 8.5 minutes of wall time and about 5.2 CPU-hours.
+A cold build of the project (Mathlib cached, 128 cores) takes about 3.5 minutes of wall time.
 
 ## Trust
 
-`Erdos361/Main.lean` runs `#print axioms` on the main theorem and also checks the axiom list programmatically (`Erdos361/Axioms/Native.lean`). The list contains:
-
-* the three standard axioms `propext`, `Classical.choice`, `Quot.sound`;
-* the auxiliary axioms introduced by `native_decide`: 722 of them, one for each kernel-external evaluation of a finite certificate.
-
-There is no `sorry` and no project-declared axiom. `native_decide` is used only for finite certificate checks, mostly in `Layered/Upper` and `Layered/Below`.
+`Erdos361/Main.lean` runs `#print axioms` on the main theorem and also checks the axiom list programmatically
+(`Erdos361/Axioms/Check.lean`). The list contains only the three standard axioms `propext`, `Classical.choice`,
+`Quot.sound`. There is no `sorry`, no project-declared axiom and no use of `native_decide`.
 
 ## Layout
 
-The directories follow the sections of the accompanying paper.
-
-| Directory | Paper | Contents |
-| :--- | :--- | :--- |
-| `Model/Final/` | §1, §3 | The original problem (`Statement.lean`, matching the FormalConjectures definitions), admissible models, the statement `CoreJia` of the layered inequality, conditional assembly |
-| `Entry/` | §2 | Entry reductions: `F ≤ G + o(n)` (via Roth), the reflection identity, lower-bound constructions (`Unified/LowerBound.lean`, `Unified/Bridges.lean`) |
-| `Model/DiscreteBridge.lean`, `Model/ZeroFibre/` | §3 | Discrete–continuous model bridge `Erdos361.Closure.discreteModelBridge` |
-| `W0/` | §4 | Theorem W0 (`W0/Closed.lean`), Kneser-type tools (`W0/Vendor/`), the corner certificates (`CertificateGroups/`, `CertifiedCorners/`) |
-| `Critical/` | §5–7 | Unit-prime and cyclic critical branches, prefix geometry, assembly of the unit-prime remainder |
-| `PrimeFive/` | §7 | The branch `5 ∥ q` (Theorem "five") |
-| `Layered/` | §8 | The layered inequality; see below |
-| `Axioms/` | — | Axiom-list checks |
-
-`Layered/` contains the following:
+The proof follows the paper; `PAPER_PROGRESS.md` maps each result of the paper to its Lean name.
 
 | Directory | Contents |
 | :--- | :--- |
-| `Interface/`, `Common/` | Models, masses, half-density and capacity interfaces, conductors |
-| `Reduction/` | Reduced models, support restriction, single-layer descent, elimination of a prime factor, the unique active prime |
-| `Exits/` | Small cutoff and zero top mass |
-| `Upper/` | The upper window `d ≥ 1/3` (`Top.lean`, `Paid2.lean`), relative stability (`Stab/`), scalar certificates (`Lib/`) |
-| `Low/` | Low cut and the low-density window rows |
-| `Below/` | Windows below `1/3`, including the small-index certificates (`R8General/`) |
-| `Window/` | The ordinary §8 window for radical targets, and the final composition (`Close.lean`) |
-| `Assembly.lean` | `Shortcut.W8ASM.original : Erdos361.Final.CoreJia` |
+| `Paper/` | The proof of the paper: definitions and statements (`Defs`, `Statements`), assembly (`Assembly`, `Main`), and one or more files for each of its sections |
+| `Paper/Window/` | The window lemma: corner estimates and formula for the interval staircase |
+| `Model/Final/` | The original problem (`Statement.lean`, matching the FormalConjectures definitions) and admissible models |
+| `Entry/` | Entry reductions: repeated summands (via Roth), the reflection identity, lower-bound constructions |
+| `Model/DiscreteBridge.lean` | The discrete–continuous bridge |
+| `W0/` | Measure and Kneser-type tools: finite and circle sumsets (`W0/Vendor/`, `PeriodKneser`), windows, central filling |
+| `Layered/Common/`, `Layered/Interface/` | Relative sources, layers of a prime kernel, growth of sumsets |
+| `Layered/Upper/` | The upper window `d ≥ 1/3`: induction on the group and kernels of order 2 and 3 |
+| `Critical/` | One compatibility lemma for masses |
+| `Axioms/` | Axiom-list check |
 
 The top-level composition is:
 
 ```
 Erdos361.Final.erdos361_unconditional
-  = Shortcut.WIN.erdos361_window                      -- Layered/Window/Close.lean
-  = Summit.finish Shortcut.W8ASM.original Summit.upper radical
+  = Erdos361.Paper.erdos361_paper                     -- Paper/Main.lean
+  = erdos361_of_paper scalarRelative upperKernel lowKernelTwo lowKernelThree
+      lowKernelFiveSeven lowKernelLarge discreteModelBridge candidateLowerBound
+      distinctSumBridge reflectionBridge largeCutoffBridge
 ```
 
-## Notes
-
-* Declaration names and namespaces (`Shortcut.*`, `Leanify.*`, `CoreJia.*`, …) are kept from the development history. Only the file layout was reorganized. `MODULE_MAP.tsv` maps the earlier module names to the current ones.
-* Two libraries share the source root: `Erdos361Base` uses default options, and `Erdos361Layered` uses the options in `lakefile.toml`.
-* `MANIFEST.tsv` lists every source file with its SHA-256.
+`erdos361_of_paper` (`Paper/Assembly.lean`) proves the theorem from these inputs.

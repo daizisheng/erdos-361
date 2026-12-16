@@ -1,28 +1,91 @@
 # Progress: Lean proof following the paper (E361_Unified)
 
-Updated 2026-12-17 00:12 (Beijing). Work in progress.
+Updated 2026-12-17 00:59 (Beijing). **Finished.**
 
-**Now:** waiting for the last geometric rows (§7 centre/pair, §8 phase) and two numerical cases;
-then the paper route is unconditional and `Main.lean` can be switched. In parallel: the corner
-estimates of §5 (window lemma), which replace the ~64,000 lines of old W0 certificates.
+`Erdos361.Final.erdos361_unconditional` (`Erdos361/Main.lean`) is now proved through
+`Erdos361.Paper.erdos361_paper`, that is `erdos361_of_paper` with every input supplied. No hypothesis remains.
+`Erdos361/Model/Final/Statement.lean` is unchanged.
 
-`Main.lean` still uses the old route and is untouched.
+- **Last full build:** 2026-12-17 00:47, from an empty build directory, successful (7701 jobs, 3 min 22 s;
+  the old route took about 8.5 min).
+- **Axioms:** 3 (`propext`, `Classical.choice`, `Quot.sound`). Before: the same 3 plus 722 from `native_decide`.
+  The gate in `Axioms/Check.lean` now rejects everything else. `leanchecker`, run on
+  each of the 134 modules separately, reports no error (one run on all modules at once crashed with exit code 139).
+- **Open inputs:** none.
 
-| Paper | Lean (`Erdos361.Paper.*`) | Status |
+## Paper to Lean
+
+Labels are those of the English paper (`en_unified/sec`); § numbers in Lean comments are those of `E361_Unified.md`.
+Names are in `Erdos361.Paper` unless given in full. `proved-new`: written for this paper.
+`proved-by-old`: an existing proof of the same statement, kept, with no certificates; the argument may differ in detail.
+
+| Paper result | Lean | Status |
 |---|---|---|
-| statements §§5–12, assembly | `Statements.lean`, `erdos361_of_paper` | proved (conditional) |
-| §1–3, App. A (discrete inputs) | `Entry/`, `Model/` | proved-by-old (no certificates) |
-| §4 vacancy (1), words (L), marked transfer, divisor bound | `Vacancy`, `Word`, `Transfer`, `SafeDivisor` | proved-new |
-| §5 window lemma | `W0Closed.w0` | proved-by-old (certificates); new proof in progress in `Window/` |
-| §6 trivial group | `scalarRelative` | proved-new (corner values of §5 from old certificates for now) |
-| §7–8 numerics | `upperCount_dense_large`, `upperCount_sparse`, `upperCount_dense_small` | proved-new |
-| §7–8 rows (centre, pair, phase) | `rowsOfFailure`, `upperRowsOfFailure` | open (in progress) |
-| §9 | `upperOrdinary_of_kernel`, `upperRelative_of_kernel` | proved from `Layered/Upper/Top` (no certificates) |
-| §10 induction, orders 2 and 3 | `lowRelative_of_kernels`, `lowKernelTwo_of_rows`, `lowCount_three` | proved-new (from the rows) |
-| §11 | `lowCount_long_dense`, `lowCount_long_sparse`, `lowCount_mid_dense` | proved-new; `lowCount_mid_sparse` in progress |
-| §12 | `lowCount_five_seven` | proved-new |
+| `thm:main` | `Erdos361.Final.erdos361_unconditional`, `erdos361_paper`, `erdos361_of_paper` | proved-new |
+| `prop:basic-lower` (asymptotic form) | `Erdos361.Unified.candidateLowerBound` | proved-by-old |
+| `prop:dedup-refl` | `Erdos361.Unified.distinctSumBridge`, `reflectionBridge`, `largeCutoffBridge` | proved-by-old |
+| `prop:bridge`, `prop:reverse-rounding` (App. A) | `Erdos361.Closure.discreteModelBridge` | proved-by-old |
+| `prop:S-formula` (upper half, at the corners) | `Window.Corners.le_envelope`, `Window.corners_envelope` | proved-new |
+| `lem:mixed-growth` | `CoreJia.MultiSourceGrowth.repeated_increment`, `mixed_repeated_increment` | proved-by-old |
+| `lem:deficit-bound` | `vacancy_phi` | proved-new |
+| `lem:deficit-subadd`, `lem:pre-deficits` | `row_beta_mono`, `row_beta_add`, `row_beta_le`, `row_beta_reflect` | proved-new |
+| `prop:divisor-bound` | `divisor_bound_top`, `divisor_bound` | proved-new |
+| `prop:relative-divisor` | `safe_divisor`, `labels_top_of_failure` | proved-new |
+| `lem:complementary-transfer` | `CoreJiaR7Counted.exact_S`, `row_v_top`, `row_l0`, `row_transfer` | proved-new from old layer lemmas |
+| `lem:win-slices` | `Window.Win`, `Window.win_of_model`, `Window.Win.Z1` … `Window.Win.Z4` | proved-new |
+| `lem:win-center` | `Window.center_bound` (windows), `center_bound` (general) | proved-new |
+| `lem:win-avg` | `Window.Win.z2` | proved-new |
+| `lem:win-low` | `Window.low_corners`, `Window.single_band` | proved-new |
+| `prop:win-corners` (App. B) | `Window.corners`; rows in `Many`, `FrontTwo`, `FrontThree`, `BackTwo`, `BackThree`, `SixThree`, `SixFour` | proved-new |
+| `thm:window`, `cor:trivial-group` (upper bound) | `Window.win_bound`, `Window.w0` | proved-new |
+| `lem:rel-window` | `Scalar.WPair.window`, `Scalar.Src.clocked` | proved-new |
+| `thm:scalar-relative` | `scalarRelative` | proved-new |
+| `lem:pre-short` | `row_short` | proved-new |
+| `lem:pre-pair` | `row_pair` | proved-new |
+| `lem:pre-decomp` … `lem:pre-sums` | `two_prefix_split`, `Rows.gap_slope`, `two_prefix_core`, `two_prefix_dense` | proved-new |
+| `lem:up-dense` | `upperCount_dense_large` | proved-new |
+| `lem:up-phase` | `row_phase` | proved-new |
+| `lem:up-sparse` | `upperCount_sparse` | proved-new |
+| `lem:up-R` | `row_center`, `row_center'`, `row_center_self` | proved-new |
+| `lem:up-short` | `upperCount_dense_small` | proved-new |
+| `prop:upper-large-prime` | `upperKernel` | proved-new |
+| `lem:up-order3`, `lem:up-relative6`, `lem:up-middle`, `thm:upper-window` | `Shortcut.W8UP.upper_window`, `upper_capacity`; `upperRelative_of_kernel`, `upperOrdinary_of_kernel` | proved-by-old (cyclic groups) |
+| `lem:sm-setup` | `rows_of_failure`, `lowRowsOfFailure` | proved-new |
+| `lem:sm-L` | `row_word` | proved-new |
+| `lem:sm-marked` | `marked_transfer`, `row_transfer` | proved-new |
+| `lem:sm-short-reflection` | `row_short_low` | proved-new |
+| `lem:sm-bottom` | `lowCount_bottom` | proved-new |
+| `lem:sm-half-target`, `lem:sm-doubling` | `half_target`, `envelope_double`, `stair_double`, `stair_reflect` | proved-new |
+| `prop:sm-order-two` | `lowKernelTwo` | proved-new |
+| `prop:sm-order-three` | `lowKernelThree` (`lowCount_three`) | proved-new |
+| `prop:lg-dense-middle` | `lowCount_mid_dense` | proved-new |
+| `prop:lg-dense-long` | `lowCount_long_dense` | proved-new |
+| `prop:lg-sparse-middle` | `lowCount_mid_sparse` | proved-new |
+| `prop:lg-sparse-long` | `lowCount_long_sparse` | proved-new |
+| `cor:lg-done` | `lowKernelLarge` | proved-new |
+| `prop:fs-dense`, `prop:fs-sparse` | `lowCount_five_seven_dense`, `lowCount_five_seven_sparse`, `lowKernelFiveSeven` | proved-new |
+| `thm:small-cutoff` | `lowRelative_of_kernels` | proved-new (cyclic groups) |
 
-Reviews V38–V42 (zh/notes/heavy): 0 gaps in all five; only local wording remarks.
+**Not formalized** (not needed for `thm:main`): `thm:abelian` beyond the upper bound for cyclic groups,
+`cor:three-quarters`, `cor:period`, the uniform constants in `prop:basic-lower` and `prop:sharp-lower`,
+`lem:finite-selection`.
 
-Axioms: `erdos361_of_paper` and all new modules use only `propext`, `Classical.choice`, `Quot.sound`.
-Last full `lake build`: not yet run tonight (only module builds).
+## Differences from the text
+
+- **§5 corners.** For rows 4–6 with three and four windows, the linear combinations were found by linear programming
+  over the window facts instead of copying the displayed derivations. The case splits on the minimum `a` may differ.
+- **Formula (2), `divisor_bound_top`.** It is proved for any hole time `T ≥ 0`; `row_pair` uses this generality.
+- **Phase estimate.** Instead of open strips and their finite sums, the Lean proof uses a closed additive source:
+  points of `X_s` with phase at most `s a / k` for `s ≤ k`, together with `X_{k+1}`.
+- No gap was found in the paper. Reviews V38–V42 also report none.
+
+## Size
+
+| | Before | After |
+|---|---|---|
+| Lean modules | 747 | 134 (plus the root `Erdos361.lean`) |
+| Lean lines | about 307,700 | 33,157 |
+
+Relative to the published version, `Erdos361/`: 14,943 lines added (14,874 in `Paper/`), 289,512 removed.
+Removed: `Layered/{Window,Assembly,Exits,Below,Low,Reduction}`, most of `Layered/Upper`, `Critical` except one file,
+`PrimeFive`, the W0 corner certificates, and modules the theorem did not use. After each removal the full build passed.
