@@ -14,6 +14,25 @@ open Erdos361.W0Contract Erdos361.W0Foundations
 
 namespace Erdos361.Paper.Scalar
 
+/-- Cancellation of the sliding integrals. -/
+theorem strip_integral {G : ℝ → ℝ} (hg : Continuous G) (h0 : ∀ t ≤ 0, G t = 0) {a : ℝ}
+    (ha : 0 ≤ a) (d : ℝ) : (∫ t in 0..d, (G t - G (t - a))) = ∫ t in d - a..d, G t := by
+  have hn : (∫ t in -a..0, G t) = 0 := by
+    have he : (∫ t in -a..0, G t) = ∫ _t in -a..0, (0 : ℝ) := by
+      apply intervalIntegral.integral_congr
+      intro t ht
+      rw [uIcc_of_le (by linarith : -a ≤ 0)] at ht
+      exact h0 t ht.2
+    simpa using he
+  have hs : IntervalIntegrable (fun t => G (t - a)) volume 0 d :=
+    (hg.comp (continuous_id.sub continuous_const)).intervalIntegrable 0 d
+  have hi (x y : ℝ) : IntervalIntegrable G volume x y := hg.intervalIntegrable x y
+  have hleft := intervalIntegral.integral_add_adjacent_intervals (hi (-a) 0) (hi 0 (d - a))
+  have hright := intervalIntegral.integral_add_adjacent_intervals (hi 0 (d - a)) (hi (d - a) d)
+  rw [intervalIntegral.integral_sub (hi 0 d) hs, intervalIntegral.integral_comp_sub_right]
+  simp only [zero_sub] at *
+  linarith
+
 /-! ### Lower bounds for the staircase -/
 
 theorem env_lip {d e : ℝ} (hd : 0 ≤ d) (h : d ≤ e) : envelope e ≤ envelope d + (e - d) := by
@@ -375,7 +394,7 @@ theorem scaled_admissible {M : Set ℝ} (hcl : IsClosed M) (h0 : ∀ t ∈ M, 0 
 theorem scaled_bound {M : Set ℝ} (hcl : IsClosed M) (h0 : ∀ t ∈ M, 0 ≤ t) (hz : (0 : ℝ) ∈ M)
     (ha : ∀ x ∈ M, ∀ y ∈ M, x + y ∈ M) {c : ℝ} (hc : 0 < c) (hcM : c ∉ M) {u : ℝ} (hu : 0 < u)
     (hu2 : u ≤ 1 / 2) : intervalMass M (c * u) ≤ c * envelope u := by
-  have hw := W0Closed.w0 _ (scaled_admissible hcl h0 hz ha hc hcM) u hu hu2
+  have hw := Window.w0 _ (scaled_admissible hcl h0 hz ha hc hcM) u hu hu2
   rw [unit_mass] at hw
   have he : (fun t => c * t) ⁻¹' M ∩ Icc 0 u = (fun t => c * t) ⁻¹' (M ∩ Icc 0 (c * u)) := by
     ext t
@@ -430,13 +449,13 @@ theorem large_min {d : ℝ} (hd2 : d ≤ 1 / 2) (hτd : τ < d) (h3 : 1 + 2 * a 
     have h2 := mul_le_mul_of_nonneg_right hc16.le (by linarith : 0 ≤ 1 / 2 + B)
     linarith
   rcases le_total d (134 / 315) with hd | hd
-  · have := key ((envelope_mono (by linarith : u ≤ 23 / 60)).trans_eq W0AllCorners.envelope_23_60)
+  · have := key ((envelope_mono (by linarith : u ≤ 23 / 60)).trans Window.corners_envelope.c4)
       (by norm_num)
     have h1 := env_lip (by linarith [h.a_pos]) hd
     have h2 := env_lip (d := 134 / 315) (e := 3 / 7) (by norm_num) (by norm_num)
     linarith [env_three_sevenths]
   · have hu7 : u ≤ 79 / 280 := by rw [hu, div_le_iff₀ hc0]; linarith
-    have := key ((envelope_mono hu7).trans_eq W0AllCorners.envelope_79_280) (by norm_num)
+    have := key ((envelope_mono hu7).trans Window.corners_envelope.c1) (by norm_num)
     linarith [env_lip (by linarith) hd2, env_half]
 
 end Src

@@ -1,5 +1,5 @@
 import Erdos361.Paper.NumBasic
-import Erdos361.W0.AllCorners
+import Erdos361.Paper.Window.Final
 import Erdos361.Layered.Upper.SetU
 
 /-!
@@ -167,9 +167,9 @@ theorem stair_double {m : ℕ} (hm : 0 < m) {d : ℝ} (h1 : 2 * d ≤ 1) :
 
 theorem envelope_upper_window {v : ℝ} (h1 : 1 / 3 ≤ v) (_h2 : v ≤ 1 / 2) :
     envelope v ≤ max (v / 4) (v - 1 / 3) := by
-  have c1 := Erdos361.W0AllCorners.envelope_23_60
-  have c2 := Erdos361.W0AllCorners.envelope_59_140
-  have c3 := Erdos361.W0AllCorners.envelope_37_84
+  have c1 := Window.corners_envelope.c4
+  have c2 := Window.corners_envelope.c5
+  have c3 := Window.corners_envelope.c6
   rcases le_total v (23 / 60) with a | a
   · exact le_max_of_le_left (by linarith [envelope_mono a])
   rcases le_total v (2 / 5) with b | b

@@ -1,17 +1,13 @@
 import Erdos361.W0.CentralFilling
-import Erdos361.W0.QuadraticGrowth
-import Erdos361.W0.TerminalMass
-import Erdos361.W0.CertificateProfile
 
 /-!
 # The window lemma for an abstract completed family (E361_Unified §5)
 
 `Comp X ν`: a Borel additive family `X` on a finite abelian group, avoiding `(1, ν)` and
 complementary under reflection about `(1, ν)`.  `Clocked X ν a`: moreover `a ≤ 1/2` is the least
-positive time and the windows of every length `n a` are superadditive up to total time `1 + n a`.
-All facts used by the certificates of `W0` (`W0CertificateProfile.Profile`), the estimate for small
-minima, the small cutoffs and the single-band bound are derived from these axioms.  The proofs
-follow `W0/TimeDirection`, `W0/RootWindows`, `W0/WindowEstimates`, `W0/SingleBand`.
+positive time, all times beyond the target are present, and the window of every clock `s ≤ 1/2` is
+superadditive up to total time `1 + s`.  Slices, reflection and the centre bound are derived from
+these axioms, as in `W0/TimeDirection`, `W0/RootWindows`, `W0/SingleBand`.
 -/
 
 set_option autoImplicit false
@@ -32,15 +28,17 @@ structure Comp (X : Q → Set ℝ) (ν : Q) : Prop where
   avoid : (1 : ℝ) ∉ X ν
   pair : ∀ g t, 0 < t → t < 1 → t ≠ 1 / 2 → (1 - t ∈ X (ν - g) ↔ t ∉ X g)
 
-/-- The least positive time and the superadditivity of the windows. -/
+/-- The least positive time, fullness beyond the target, and the superadditivity of the window of
+every clock `s ≤ 1/2`. -/
 structure Clocked (X : Q → Set ℝ) (ν : Q) (a : ℝ) : Prop extends Comp X ν where
   pos : 0 < a
   half : a ≤ 1 / 2
   root : ∃ σ, a ∈ X σ
   least : ∀ g t, t ∈ X g → 0 < t → a ≤ t
-  window : ∀ n : ℕ, 0 < n → ∀ x y, 0 ≤ x → 0 ≤ y → x + y ≤ 1 + n * a →
-    (prefixMass X x - prefixMass X (x - n * a)) + (prefixMass X y - prefixMass X (y - n * a)) ≤
-      prefixMass X (x + y) - prefixMass X (x + y - n * a)
+  full : ∀ g t, 1 < t → t ∈ X g
+  window : ∀ s σ, s ∈ X σ → 0 < s → s ≤ 1 / 2 → ∀ x y, 0 ≤ x → 0 ≤ y → x + y ≤ 1 + s →
+    (prefixMass X x - prefixMass X (x - s)) + (prefixMass X y - prefixMass X (y - s)) ≤
+      prefixMass X (x + y) - prefixMass X (x + y - s)
 
 omit [AddCommGroup Q] in
 theorem mass_nonpos (X : Q → Set ℝ) {t : ℝ} (ht : t ≤ 0) : prefixMass X t = 0 := by
@@ -253,36 +251,31 @@ private theorem shifted_sums_mem (c : ℝ) (n : ℕ) {p : ℝ × Q}
     simp only [Prod.fst_add, Nat.cast_add, Nat.cast_one]
     ring
 
-theorem centered_mass_bound (n : ℕ) (hn : 2 ≤ n) {R : ℝ} (hR : 0 ≤ R) :
-    prefixMass X (1 / (n : ℝ) + R) - prefixMass X (1 / (n : ℝ) - R) ≤ R := by
-  have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
-  let c : ℝ := 1 / (n : ℝ)
+/-- The centre bound of §5, centre `c = (1 - t)/n` for a time `t` of the family. -/
+theorem center_bound {n : ℕ} (hn : 2 ≤ n) {t c b d : ℝ} {g : Q} (ht : t ∈ X g)
+    (hc : (n : ℝ) * c + t = 1) (hbd : b ≤ d) :
+    prefixMass X d - prefixMass X b ≤ max (c - b) (d - c) := by
+  have r1 := le_max_left (c - b) (d - c)
+  have r2 := le_max_right (c - b) (d - c)
+  set R := max (c - b) (d - c)
+  have hR : 0 ≤ R := by linarith
   have hd (t : ℝ) : density (shifted X c) t = density X (t + c) := rfl
   have he : (∫ x in -R..R, density (shifted X c) x) =
       prefixMass X (c + R) - prefixMass X (c - R) := by
     simp_rw [hd]
     rw [intervalIntegral.integral_comp_add_right, ← hX.slice]
     congr 2 <;> ring
-  by_contra hh
-  have hlarge : R < ∫ x in -R..R, density (shifted X c) x := by
-    rw [he]
-    exact lt_of_not_ge hh
-  have hm : ∀ q, MeasurableSet (shifted X c q) := fun q =>
-    (hX.meas q).preimage (measurable_id.add_const c)
-  have hp := W0CentralFilling.dense_symmetric_sums hm hR hlarge n hn ν
-  have hs := hX.shifted_sums_mem c n hp
-  have hnc : (n : ℝ) * c = 1 := by dsimp [c]; field_simp
-  simp only [zero_add, hnc] at hs
-  exact hX.avoid hs
-
-theorem interval_mass_bound (n : ℕ) (hn : 2 ≤ n) {a d : ℝ} (had : a ≤ d) :
-    prefixMass X d - prefixMass X a ≤ max (1 / (n : ℝ) - a) (d - 1 / (n : ℝ)) := by
-  have h1 := le_max_left (1 / (n : ℝ) - a) (d - 1 / (n : ℝ))
-  have h2 := le_max_right (1 / (n : ℝ) - a) (d - 1 / (n : ℝ))
-  set R := max (1 / (n : ℝ) - a) (d - 1 / (n : ℝ))
-  have hh := hX.centered_mass_bound n hn (R := R) (by linarith)
-  have hl := prefixMass_mono X (show 1 / (n : ℝ) - R ≤ a by linarith)
-  have hr := prefixMass_mono X (show d ≤ 1 / (n : ℝ) + R by linarith)
+  have hmass : prefixMass X (c + R) - prefixMass X (c - R) ≤ R := by
+    by_contra hh
+    have hm : ∀ q, MeasurableSet (shifted X c q) := fun q =>
+      (hX.meas q).preimage (measurable_id.add_const c)
+    have hp := W0CentralFilling.dense_symmetric_sums hm hR (by rw [he]; exact lt_of_not_ge hh)
+      n hn (ν - g)
+    have hs := hX.add _ _ _ _ (hX.shifted_sums_mem c n hp) ht
+    simp only [zero_add, hc, sub_add_cancel] at hs
+    exact hX.avoid hs
+  have hl := prefixMass_mono X (show c - R ≤ b by linarith)
+  have hr := prefixMass_mono X (show d ≤ c + R by linarith)
   linarith
 
 end Comp

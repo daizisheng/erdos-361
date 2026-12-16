@@ -230,7 +230,7 @@ theorem _root_.Erdos361.Paper.Scalar.mass_two (X : ZMod 2 → Set ℝ) (t : ℝ)
 theorem clocked (ha2 : a ≤ 1 / 2) (hτ2 : τ < 1 / 2) (h3 : 3 * τ ≤ 1 + 2 * a) :
     Clocked (cmpl (layers M J) 1) 1 a := by
   refine { toComp := h.comp, pos := h.a_pos, half := ha2, root := ⟨0, (cmpl_low ha2).2 h.a_mem⟩,
-           least := ?_, window := ?_ }
+           least := ?_, full := fun g t ht => cmpl_full h.layers_nonneg g ht, window := ?_ }
   · intro g t ht ht0
     by_cases h2 : t ≤ 1 / 2
     · have := (cmpl_low h2).1 ht
@@ -238,15 +238,15 @@ theorem clocked (ha2 : a ≤ 1 / 2) (hτ2 : τ < 1 / 2) (h3 : 3 * τ ≤ 1 + 2 *
       · exact h.least t this ht0
       · exact h.least t (h.sub this) ht0
     · linarith [not_le.1 h2]
-  intro n hn x y hx hy hxy
+  intro s σ hsσ hs0 hs2 x y hx hy hxy
   set A := cmpl (layers M J) 1 0 with hA
   set B := cmpl (layers M J) 1 1 with hB
   have hP : WPair A B := h.cpair
-  have hnr : (1 : ℝ) ≤ n := by exact_mod_cast hn
-  have hs1 : a ≤ n * a := by nlinarith [h.a_pos]
-  have hsA : n * a ∈ A := by simpa using hP.mult ((cmpl_low ha2).2 h.a_mem) n hP.zero
-  set s : ℝ := n * a
-  have hs0 : 0 < s := h.a_pos.trans_le hs1
+  have hsA : s ∈ A := by
+    fin_cases σ
+    · exact hsσ
+    · exact hP.sub hsσ
+  have hs1 : a ≤ s := h.least s ((cmpl_low hs2).1 hsA) hs0
   have hτ0 : 0 < τ := h.a_pos.trans_le h.a_le_τ
   -- `h` vanishes up to `τ`
   have hz (t : ℝ) (ht : t ≤ τ) : wnd B s t = 0 := by
