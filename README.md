@@ -25,8 +25,8 @@ and define
 
 ```math
 \Gamma_n(c)=\begin{cases}
-M'_n(c), & 0<c\le\frac12,\\[2pt]
-c-\frac12+M'_n(1-c), & \frac12<c<1,\\[2pt]
+M'_n(c), & 0<c\le\frac12,\\
+c-\frac12+M'_n(1-c), & \frac12<c<1,\\
 c-\frac12, & c\ge1.
 \end{cases}
 ```
