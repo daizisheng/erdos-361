@@ -12,7 +12,7 @@ rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
 [[lean_lib]]
 name = "Erdos361Base"
 srcDir = "."
-globs = ["Erdos361.Axioms.Check", "Erdos361.Critical.+", "Erdos361.Entry.+", "Erdos361.Layered.Interface.+", "Erdos361.Model.+", "Erdos361.PrimeFive.+", "Erdos361.W0.+"]
+globs = ["Erdos361.Axioms.Check", "Erdos361.Critical.+", "Erdos361.Entry.+", "Erdos361.Layered.Interface.+", "Erdos361.Model.+", "Erdos361.W0.+"]
 
 # The layered inequality (§8) and the final theorem `Erdos361.Final.erdos361_unconditional` (module `Erdos361.Main`).
 [[lean_lib]]
