@@ -1798,9 +1798,12 @@ theorem word_sum_ne {n : ℕ} {A : Finset ℕ} (hav : AvoidsRepeatedSum n A) {w 
 
 /-! ## Lemma 14: assembly -/
 
-/-- Lemma 14 relative to the deletion interface (no `sorry` in this proof). -/
-theorem bridge_of_lemma9 (h9 : Lemma9Statement) : DiscreteModelBridge := by
-  intro d hd hd2 ε hε
+/-- Lemma 14 relative to the deletion interface (no `sorry` in this proof), with the bound on the
+modulus `q + 1`, which depends only on `d` and `ε`. -/
+theorem bounded_bridge_of_lemma9 (h9 : Lemma9Statement) {d : ℝ} (hd : 0 < d) (hd2 : d ≤ 1 / 2)
+    {ε : ℝ} (hε : 0 < ε) : ∃ Q N : ℕ, ∀ n : ℕ, N ≤ n → 0 < n →
+      ∃ q : ℕ, q + 1 ≤ Q ∧ ∃ Ω : ZMod (q + 1) → Set ℝ,
+        TargetAdmissible Ω (n : ZMod (q + 1)) ∧ gNorm d n ≤ prefixMass Ω d + ε := by
   set e : ℝ := min ε 1 with he_def
   have he : 0 < e := lt_min hε one_pos
   have heε : e ≤ ε := min_le_left _ _
@@ -1812,7 +1815,7 @@ theorem bridge_of_lemma9 (h9 : Lemma9Statement) : DiscreteModelBridge := by
   have hη : 0 < η := by positivity
   obtain ⟨Q, -, hQ⟩ := h9 J hJ3 η hη
   obtain ⟨N₀, hN₀⟩ := exists_nat_ge (8 * ((Q : ℝ) + 1) / e)
-  refine ⟨N₀, fun n hnN hn => ?_⟩
+  refine ⟨Q, N₀, fun n hnN hn => ?_⟩
   have hnR : (0 : ℝ) < n := by exact_mod_cast hn
   have hQn : (Q : ℝ) + 1 ≤ e * n / 8 := by
     have h1 : 8 * ((Q : ℝ) + 1) / e ≤ n := hN₀.trans (by exact_mod_cast hnN)
@@ -1901,7 +1904,7 @@ theorem bridge_of_lemma9 (h9 : Lemma9Statement) : DiscreteModelBridge := by
     hexcl w fun a ha => (Finset.mem_filter.1 (hw a ha)).1
   have hmassB : ∀ a ∈ B, ((a + (q + 1) : ℕ) : ℝ) ≤ d * n :=
     fun a ha => (Finset.mem_filter.1 ha).2.le
-  refine ⟨q, model n q B, ⟨fun g t ht => model_nonneg n q B g t ht,
+  refine ⟨q, hmQ, model n q B, ⟨fun g t ht => model_nonneg n q B g t ht,
     fun g => model_closed hn q hB1 g, model_origin n q B,
     fun g h s t hs ht => model_additive n q B g h s t hs ht,
     model_avoids hn hlow hup hexclB⟩, ?_⟩
@@ -1911,6 +1914,19 @@ theorem bridge_of_lemma9 (h9 : Lemma9Statement) : DiscreteModelBridge := by
   have : (B.card : ℝ) ≤ prefixMass (model n q B) d * n := by
     rwa [div_le_iff₀ hnR] at hmass
   nlinarith
+
+theorem bridge_of_lemma9 (h9 : Lemma9Statement) : DiscreteModelBridge := by
+  intro d hd hd2 ε hε
+  obtain ⟨_, N, h⟩ := bounded_bridge_of_lemma9 h9 hd hd2 hε
+  refine ⟨N, fun n hnN hn => ?_⟩
+  obtain ⟨q, -, Ω, hΩ⟩ := h n hnN hn
+  exact ⟨q, Ω, hΩ⟩
+
+/-- The single-removal bridge with a bounded modulus (`prop:bridge`). -/
+theorem boundedModelBridge {d : ℝ} (hd : 0 < d) (hd2 : d ≤ 1 / 2) {ε : ℝ} (hε : 0 < ε) :
+    ∃ Q N : ℕ, ∀ n : ℕ, N ≤ n → 0 < n → ∃ q : ℕ, q + 1 ≤ Q ∧ ∃ Ω : ZMod (q + 1) → Set ℝ,
+      TargetAdmissible Ω (n : ZMod (q + 1)) ∧ gNorm d n ≤ prefixMass Ω d + ε :=
+  bounded_bridge_of_lemma9 lemma9_shifted_deletion hd hd2 hε
 
 /-- The target theorem. -/
 theorem discreteModelBridge : DiscreteModelBridge :=

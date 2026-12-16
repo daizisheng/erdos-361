@@ -1,6 +1,6 @@
 # Progress: Lean proof following the paper (E361_Unified)
 
-Updated 2026-12-17 02:15 (Beijing). **Finished.** The main theorem is proved with both assertions, and so are its corollaries
+Updated 2026-12-17 02:27 (Beijing). **Finished.** The main theorem is proved with both assertions, and so are its corollaries
 and every other result stated in §1 and §3.
 
 `Erdos361.Paper.thm_main : MainTheorem` (`Paper/Sharp.lean`, statement in `Paper/SharpStatement.lean`) is `thm:main` in full:
@@ -10,11 +10,13 @@ and every other result stated in §1 and §3.
 `Erdos361.Paper.erdos361_paper`, that is `erdos361_of_paper` with every input supplied. No hypothesis remains.
 `Erdos361/Model/Final/Statement.lean` is unchanged.
 
-- **Last full build:** 2026-12-17 02:06, from an empty build directory, successful (7997 jobs, 2 min 44 s;
+`Erdos361/Paper/Index.lean` states the results in the order and with the numbers of the paper. `import Erdos361` makes everything available.
+
+- **Last full build:** 2026-12-17 02:26, from an empty build directory, successful (7999 jobs, 2 min 55 s;
   the old route took about 8.5 min).
 - **Axioms:** 3 (`propext`, `Classical.choice`, `Quot.sound`). Before: the same 3 plus 722 from `native_decide`.
   The gate in `Axioms/Check.lean` rejects everything else; it is applied to the main theorem, `thm:abelian`, the lower bounds and the corollaries.
-  `leanchecker`, run on each of the 139 modules separately, reports no error; the root file `Erdos361.lean` only imports `Main` and declares nothing.
+  `leanchecker`, run on each of the 140 modules separately, reports no error; the root file `Erdos361.lean` only imports other modules and declares nothing.
   (`leanchecker Erdos361` selects all modules at once and crashes with exit code 139, without reporting an error in a proof.)
 - **Open inputs:** none.
 
@@ -40,7 +42,7 @@ Names are in `Erdos361.Paper` unless given in full. `proved-new`: written for th
 | `prop:reverse-rounding` | `reverse_rounding` | proved-new |
 | `prop:basic-lower` (asymptotic form) | `Erdos361.Unified.candidateLowerBound` | proved-by-old |
 | `prop:dedup-refl` | `Erdos361.Unified.distinctSumBridge`, `reflectionBridge`, `largeCutoffBridge` | proved-by-old |
-| `prop:bridge` (App. A) | `Erdos361.Closure.discreteModelBridge` | proved-by-old |
+| `prop:bridge` (App. A) | `Erdos361.Closure.boundedModelBridge` (modulus at most `Q₀(ε)`); without the bound on the modulus: `discreteModelBridge` | proved-by-old, bound added |
 | `prop:S-formula` | `S_formula_low`, `S_formula_rows`; upper half at the corners: `Window.corners_envelope` | proved-new |
 | `cor:S-middle` | `S_middle` | proved-new |
 | `lem:S-lower-bounds` | `Num.W_ge_line`, `Num.W_ge_band`, `Num.W_ge_const` (a); `Num.W_upper` (b); `Num.W_three` (c) | proved-new |
@@ -78,6 +80,7 @@ Names are in `Erdos361.Paper` unless given in full. `proved-new`: written for th
 | `lem:abelian-elementary` (ii) | `exists_avoiding`, `exists_hom_neg_one` | proved-new |
 | `prop:model-lower` | `budget_le_ordinarySup` | proved-new |
 | `thm:abelian` | `ordinarySup_eq_budget` | proved-new |
+| `cor:up-relative` | `Index.cor_up_relative` | proved-new |
 | `lem:sm-setup` | `rows_of_failure`, `lowRowsOfFailure` | proved-new |
 | `lem:sm-L` | `row_word` | proved-new |
 | `lem:sm-marked` | `marked_transfer`, `row_transfer` | proved-new |
@@ -94,8 +97,8 @@ Names are in `Erdos361.Paper` unless given in full. `proved-new`: written for th
 | `prop:fs-dense`, `prop:fs-sparse` | `lowCount_five_seven_dense`, `lowCount_five_seven_sparse`, `lowKernelFiveSeven` | proved-new |
 | `thm:small-cutoff` | `lowRelative_of_kernels`, `lowRelative` | proved-new |
 
-**Not formalized:** the consistency check (C2) of `lem:sm-checks`, which no proof uses. `cor:up-relative` is not stated separately.
-Auxiliary lemmas missing from the table are used inside other Lean proofs, sometimes in another form, or are avoided (next section).
+**Not formalized:** the consistency check (C2) of `lem:sm-checks`, which no proof uses.
+Auxiliary lemmas missing from the table are stated in `Paper/Index.lean`, or are listed at its end with the reason why they have no statement of their own.
 
 ## Differences from the text
 
@@ -118,9 +121,9 @@ Auxiliary lemmas missing from the table are used inside other Lean proofs, somet
 
 | | Before | After |
 |---|---|---|
-| Lean modules | 747 | 139 (plus the root `Erdos361.lean`) |
-| Lean lines | about 307,700 | 34,719 |
+| Lean modules | 747 | 140 (plus the root `Erdos361.lean`) |
+| Lean lines | about 307,700 | 35,767 |
 
-Relative to the published version, `Erdos361/`: 19,584 lines added (19,188 in `Paper/`), 292,591 removed.
+Relative to the published version, `Erdos361/`: 20,637 lines added (20,220 in `Paper/`), 292,596 removed.
 Removed: `Layered/{Window,Assembly,Exits,Below,Low,Reduction}`, most of `Layered/Upper`, `Critical` except one file,
 `PrimeFive`, the W0 corner certificates, and modules the theorem did not use. After each removal the full build passed.
