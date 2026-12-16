@@ -1,7 +1,7 @@
 # Erdős Problem #361 — Lean 4 formalization
 
 This repository contains a complete Lean 4 proof of the first-order asymptotics of
-[Erdős Problem #361](https://www.erdosproblems.com/361).
+[Erdős Problem #361](https://www.erdosproblems.com/361), with a uniform lower bound and the corollaries on periodicity.
 
 ## The theorem
 
@@ -33,13 +33,15 @@ and define $\Gamma_n(c)$ by
 \lim_{n\to\infty}\Bigl(\frac{F_c(n)}{n}-\Gamma_n(c)\Bigr)=0 .
 ```
 
+Moreover, $F_c(n)\ge n\,\Gamma_n(c)-2$ for all real $c>0$ and all $n\ge1$.
+
 The three terms of $M'_n$ correspond to three constructions:
 
 * multiples of the non-divisor $q(n)$;
 * a staircase of residues modulo a prime $p\nmid n$;
 * the interval staircase $\lbrace x : x/n\in\bigcup_j(\frac{j}{k+1},\frac jk)\rbrace$.
 
-The theorem says that these constructions are optimal to first order. For example, it gives $F_{3/4}(n)=\frac{5}{16}n+o(n)$ when $6\mid n$, $4\nmid n$, $5\nmid n$, and $F_{3/4}(n)=\frac{3}{10}n+o(n)$ when $6\mid n$, $4\mid n$, $5\nmid n$ (this example is derived in the paper; it is not stated separately in Lean).
+The theorem says that these constructions are optimal to first order. For example, if $6\mid n$, then $F_{3/4}(n)=\frac{5}{16}n+o(n)$ when $4\nmid n$ and $F_{3/4}(n)=\frac{3}{10}n+o(n)$ when $4\mid n$.
 
 In Lean (`Erdos361/Model/Final/Statement.lean`):
 
@@ -60,7 +62,29 @@ def Erdos361Asymptotic : Prop :=
 | $M'_n(d)$ | `mPrime n d` |
 | $\Gamma_n(c)$ | `finalMainTerm c n` |
 
-The main theorem is proved in `Erdos361/Main.lean`.
+The asymptotic formula is proved in `Erdos361/Main.lean`. Both assertions together are stated in `Erdos361/Paper/SharpStatement.lean`
+and proved in `Erdos361/Paper/Sharp.lean`:
+
+```lean
+theorem Erdos361.Paper.thm_main : Erdos361.Paper.MainTheorem
+
+def MainTheorem : Prop := AsymptoticFormula ∧ SharpLowerBound
+
+def SharpLowerBound : Prop :=
+  ∀ c : ℝ, 0 < c → ∀ n : ℕ, 1 ≤ n →
+    (n : ℝ) * finalMainTerm c n - 2 ≤ subsetSumAvoidanceNumber c n
+```
+
+Also proved (namespace `Erdos361.Paper`):
+
+| Result | Lean |
+| :--- | :--- |
+| The case $c=\frac34$, $6\mid n$ | `three_quarters_not_four`, `three_quarters_four` |
+| For fixed $0<c<1$, $\Gamma_n(c)$ is periodic in $n$ with an explicit minimal period | `period_i` (periods 12 for $c=\frac34$ and 420 for $c=\frac3{10}$: `period_quarter`, `period_three_tenths`) |
+| $F_c(n)/n$ along $q(n)\to\infty$, and its limiting distribution | `period_ii`, `period_iii` |
+| Piecewise linear formula for $S(d)$ | `S_formula_low`, `S_formula_rows` |
+| In $M'_n$ only the least prime $p\nmid n$ matters | `mPrime_eq`, `finalMainTerm_eq` |
+| The extremal theorem for every finite abelian group | `ordinarySup_eq_budget` |
 
 ## Build
 
@@ -77,7 +101,7 @@ A cold build of the project (Mathlib cached, 128 cores) takes about 2.5 minutes 
 ## Trust
 
 `Erdos361/Main.lean` runs `#print axioms` on the main theorem and also checks the axiom list programmatically
-(`Erdos361/Axioms/Check.lean`). The list contains only the three standard axioms `propext`, `Classical.choice`,
+(`Erdos361/Axioms/Check.lean`); the same check is applied to the other results above. The list contains only the three standard axioms `propext`, `Classical.choice`,
 `Quot.sound`. There is no `sorry`, no project-declared axiom and no use of `native_decide`.
 
 ## Layout

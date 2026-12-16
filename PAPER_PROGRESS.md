@@ -1,16 +1,20 @@
 # Progress: Lean proof following the paper (E361_Unified)
 
-Updated 2026-12-17 01:40 (Beijing). **Finished.**
+Updated 2026-12-17 02:15 (Beijing). **Finished.** The main theorem is proved with both assertions, and so are its corollaries
+and every other result stated in §1 and §3.
 
-`Erdos361.Final.erdos361_unconditional` (`Erdos361/Main.lean`) is now proved through
+`Erdos361.Paper.thm_main : MainTheorem` (`Paper/Sharp.lean`, statement in `Paper/SharpStatement.lean`) is `thm:main` in full:
+`F_c(n) = n Γ_n(c) + o(n)` for every `c > 0`, and `F_c(n) ≥ n Γ_n(c) - 2` for all `c > 0`, `n ≥ 1`.
+
+`Erdos361.Final.erdos361_unconditional` (`Erdos361/Main.lean`), the first assertion, is proved through
 `Erdos361.Paper.erdos361_paper`, that is `erdos361_of_paper` with every input supplied. No hypothesis remains.
 `Erdos361/Model/Final/Statement.lean` is unchanged.
 
-- **Last full build:** 2026-12-17 01:27, from an empty build directory, successful (7911 jobs, 2 min 32 s;
+- **Last full build:** 2026-12-17 02:06, from an empty build directory, successful (7997 jobs, 2 min 44 s;
   the old route took about 8.5 min).
 - **Axioms:** 3 (`propext`, `Classical.choice`, `Quot.sound`). Before: the same 3 plus 722 from `native_decide`.
-  The gate in `Axioms/Check.lean` now rejects everything else. `leanchecker`, run on
-  each of the 129 modules separately, reports no error; the root file `Erdos361.lean` only imports `Main` and declares nothing.
+  The gate in `Axioms/Check.lean` rejects everything else; it is applied to the main theorem, `thm:abelian`, the lower bounds and the corollaries.
+  `leanchecker`, run on each of the 139 modules separately, reports no error; the root file `Erdos361.lean` only imports `Main` and declares nothing.
   (`leanchecker Erdos361` selects all modules at once and crashes with exit code 139, without reporting an error in a proof.)
 - **Open inputs:** none.
 
@@ -22,11 +26,24 @@ Names are in `Erdos361.Paper` unless given in full. `proved-new`: written for th
 
 | Paper result | Lean | Status |
 |---|---|---|
-| `thm:main` | `Erdos361.Final.erdos361_unconditional`, `erdos361_paper`, `erdos361_of_paper` | proved-new |
+| `thm:main`, both assertions | `thm_main` | proved-new |
+| `thm:main`, asymptotic formula | `Erdos361.Final.erdos361_unconditional`, `erdos361_paper`, `erdos361_of_paper` | proved-new |
+| `thm:main`, uniform bound; `prop:sharp-lower` (App. C) | `sharp_lower`; primes: `Sharp.prime_case`, ray and bands: `Sharp.envelope_loss` | proved-new |
+| `eq:main-term` as displayed | `finalMainTerm_eq`, `mPrime_eq` | proved-new |
+| `cor:three-quarters` | `three_quarters_not_four`, `three_quarters_four` | proved-new |
+| `cor:period` (i), (ii), (iii) | `period_i`, `period_ii`, `period_iii`; `eq:period-equiv`: `mPrime_le_iff` | proved-new |
+| `rem:periods` | `period_quarter`, `period_three_tenths` | proved-new |
+| `tab:period-420` | `three_tenths_value`, `three_tenths_count` | proved-new |
+| `lem:Pm-monotone`, `lem:Pm-reflect` | `stair_anti`, `stair_reflect` | proved-new |
+| `lem:finite-selection` | `finite_selection` | proved-new |
+| `prop:basic-lower` | `basic_lower`, `basic_lower_F` | proved-new |
+| `prop:reverse-rounding` | `reverse_rounding` | proved-new |
 | `prop:basic-lower` (asymptotic form) | `Erdos361.Unified.candidateLowerBound` | proved-by-old |
 | `prop:dedup-refl` | `Erdos361.Unified.distinctSumBridge`, `reflectionBridge`, `largeCutoffBridge` | proved-by-old |
 | `prop:bridge` (App. A) | `Erdos361.Closure.discreteModelBridge` | proved-by-old |
-| `prop:S-formula` (upper half, at the corners) | `Window.Corners.le_envelope`, `Window.corners_envelope` | proved-new |
+| `prop:S-formula` | `S_formula_low`, `S_formula_rows`; upper half at the corners: `Window.corners_envelope` | proved-new |
+| `cor:S-middle` | `S_middle` | proved-new |
+| `lem:S-lower-bounds` | `Num.W_ge_line`, `Num.W_ge_band`, `Num.W_ge_const` (a); `Num.W_upper` (b); `Num.W_three` (c) | proved-new |
 | `lem:mixed-growth` | `CoreJia.MultiSourceGrowth.repeated_increment`, `mixed_repeated_increment` | proved-by-old |
 | `lem:deficit-bound` | `vacancy_phi` | proved-new |
 | `lem:deficit-subadd`, `lem:pre-deficits` | `row_beta_mono`, `row_beta_add`, `row_beta_le`, `row_beta_reflect` | proved-new |
@@ -77,9 +94,8 @@ Names are in `Erdos361.Paper` unless given in full. `proved-new`: written for th
 | `prop:fs-dense`, `prop:fs-sparse` | `lowCount_five_seven_dense`, `lowCount_five_seven_sparse`, `lowKernelFiveSeven` | proved-new |
 | `thm:small-cutoff` | `lowRelative_of_kernels`, `lowRelative` | proved-new |
 
-**Not formalized** (not needed for the asymptotic formula of `thm:main`): `prop:reverse-rounding`,
-`cor:three-quarters`, `cor:period`, the uniform constants in `prop:basic-lower` and `prop:sharp-lower`,
-`lem:finite-selection`.
+**Not formalized:** the consistency check (C2) of `lem:sm-checks`, which no proof uses. `cor:up-relative` is not stated separately.
+Auxiliary lemmas missing from the table are used inside other Lean proofs, sometimes in another form, or are avoided (next section).
 
 ## Differences from the text
 
@@ -91,15 +107,20 @@ Names are in `Erdos361.Paper` unless given in full. `proved-new`: written for th
 - **Middle layer (`lem:up-middle`).** `X + X + X` has all lifts because `X + X ⊆ Y`, `X ⊆ E` and `E + Y` has all lifts;
   the second application of Kneser's theorem in the paper is not needed. The bound for `β` applies the divisor bound to
   the closed monoid `X₀ ∪ {(0,0)}`, without `lem:borel-approx`.
+- **`lem:Pm-monotone`.** Proved by a direct convexity argument, without the probabilistic coupling.
+- **`prop:basic-lower`, second assertion.** The constant 7 is deduced from `sharp_lower`, not from the first assertion.
+- **`cor:period` (iii).** Stated as weak convergence, in the space of probability measures on the line, of the law of
+  `F_c(n)/n` for `n` uniform on `{1, …, N+1}`.
+- **`prop:reverse-rounding`.** The hypotheses `d ≤ 1/2` and `ρ < 1` are not needed for the inequality. The sentence "in particular" follows from `ordinarySup_eq_budget`.
 - No gap was found in the paper. Reviews V38–V42 also report none.
 
 ## Size
 
 | | Before | After |
 |---|---|---|
-| Lean modules | 747 | 129 (plus the root `Erdos361.lean`) |
-| Lean lines | about 307,700 | 31,668 |
+| Lean modules | 747 | 139 (plus the root `Erdos361.lean`) |
+| Lean lines | about 307,700 | 34,719 |
 
-Relative to the published version, `Erdos361/`: 16,533 lines added (16,137 in `Paper/`), 292,591 removed.
+Relative to the published version, `Erdos361/`: 19,584 lines added (19,188 in `Paper/`), 292,591 removed.
 Removed: `Layered/{Window,Assembly,Exits,Below,Low,Reduction}`, most of `Layered/Upper`, `Critical` except one file,
 `PrimeFive`, the W0 corner certificates, and modules the theorem did not use. After each removal the full build passed.
