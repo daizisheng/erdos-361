@@ -1,4 +1,4 @@
-import Erdos361.W0.Closed
+import Erdos361.W0.SmallRange
 import Mathlib.Algebra.Group.Submonoid.Membership
 import Mathlib.Algebra.Order.Floor.Semiring
 import Mathlib.Data.ZMod.Basic

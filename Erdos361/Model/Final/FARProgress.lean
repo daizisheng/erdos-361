@@ -8,7 +8,6 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import Erdos361.W0.TerminalMass
-import Erdos361.W0.CertifiedCorners.C19
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Group.Integral
 import Erdos361.W0.CircleProjection
@@ -17,7 +16,7 @@ import Mathlib.GroupTheory.QuotientGroup.Basic
 import Mathlib.GroupTheory.Coset.Card
 import Mathlib.Data.ZMod.Basic
 import Erdos361.Model.ZeroFibre.Structure
-import Erdos361.W0.Closed
+import Erdos361.W0.SmallRange
 
 /-! Existing FAR results, reconciled with the exact final-assembly model and
 candidate. The proved local envelope is used only on its verified window.

@@ -1,5 +1,5 @@
 import Erdos361.Model.Final.Statement
-import Erdos361.W0.Closed
+import Erdos361.W0.SmallRange
 
 noncomputable section
 open Set
