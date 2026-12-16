@@ -1,0 +1,207 @@
+import Erdos361.Paper.Statements
+import Erdos361.Layered.Window.IndexAux
+import Erdos361.Model.DiscreteBridge
+import Erdos361.Entry.Unified.LowerBound
+import Erdos361.Entry.Unified.Bridges
+
+/-!
+# Assembly of the main theorem, as in the paper
+
+`erdos361_of_paper`: the kernel statements of §§7–12, the trivial-group bound of §6 and the
+discrete inputs of §§1–3 and Appendix A imply the asymptotic formula.
+
+* `lowRelative_of_kernels`: the induction on the group order of §10, peeling a kernel of order the
+  smallest prime factor;
+* `upperOrdinary_of_kernel`, `upperRelative_of_kernel`: §9 from §§6–8;
+* `cyclicUpper_of_paper`: Theorem 3 (upper bound) on `ZMod q`.
+-/
+
+set_option autoImplicit false
+noncomputable section
+open Erdos361.Final Erdos361.W0Contract
+open CoreJiaR7 (InMul relSup RelSource safe)
+open CoreJiaR7Counted (L V)
+open Shortcut.W8UP
+
+namespace Erdos361.Paper
+
+/-! ## The budget under quotients -/
+
+section Budget
+variable {G H : Type*} [AddCommGroup G] [Fintype G] [AddCommGroup H] [Fintype H]
+
+/-- §9: the budget is valid for every quotient. -/
+theorem Pays.map {ν : G} {d B : ℝ} (h : Pays ν d B) (π : G →+ H) (hπ : Function.Surjective π) :
+    Pays (π ν) d B where
+  env := h.env
+  index J hJ := by
+    have := h.index (J.comap π) (fun hx => hJ hx)
+    rwa [AddSubgroup.index_comap_of_surjective J hπ] at this
+  prime p hp hd hn := by
+    refine h.prime p hp (hd.trans ?_) (fun hx => hn (CoreJiaR7.inMul_map π hx))
+    rw [CoreJiaR7Counted.card_eq_ker_mul π hπ]
+    exact dvd_mul_left _ _
+
+theorem Pays.nonneg {ν : G} {d B : ℝ} (h : Pays ν d B) : 0 ≤ B :=
+  (Erdos361.W0Foundations.envelope_nonneg d).trans h.env
+
+end Budget
+
+/-! ## §9 from §§6–8 -/
+
+theorem scalarRelM1S_of (hS : ScalarRelative) : ScalarRelM1S :=
+  fun d h1 h2 => hS d (by linarith) h2
+
+theorem upperOrdinary_of_kernel (hS : ScalarRelative) (hU : UpperKernel) : UpperOrdinary := by
+  intro G _ _ hcyc ν d B h1 h2 hP Ω hΩ
+  exact upper_core hU (scalarRelM1S_of hS) _ G hcyc rfl ν Ω hΩ d B h1 h2 hP.env hP.index hP.prime
+
+theorem upperRelative_of_kernel (hS : ScalarRelative) (hU : UpperKernel) : UpperRelative := by
+  intro G _ _ hcyc ν d B h1 h2 hP h6
+  have hd0 : 0 < d := by linarith
+  have hR := relSup_le_of_six hU (scalarRelM1S_of hS) _ G hcyc rfl ν h6 d h1 h2 B hP.env hP.prime
+  rcases le_total (d / 4) B with hB | hB
+  · exact hR.trans ((max_le le_rfl hB).trans (le_max_left _ _))
+  rcases le_total d (4 / 9) with h49 | h49
+  · rcases hB.eq_or_lt with he | hlt
+    · exact hR.trans ((max_le le_rfl he.ge).trans (le_max_left _ _))
+    have h4 : InMul 4 ν := by
+      refine inMul_of_budget hd0 (n := 4) (by norm_num) hP.index ?_
+      rw [show ((4 : ℕ) : ℝ) = 4 by norm_num]; exact hlt
+    exact relSup_le_of_twelve hU (scalarRelM1S_of hS) _ G hcyc rfl ν
+      (inMul_twelve h4 (inMul_six_three h6)) d B h1 h49 hP.env hP.prime
+  · refine hR.trans (max_le (le_max_left _ _) ((?_ : d / 4 ≤ d / 2 - 1 / 9).trans (le_max_right _ _)))
+    linarith
+
+/-! ## §10: the induction -/
+
+theorem lowRelative_of_kernels (hS : ScalarRelative) (hR : UpperRelative)
+    (h2 : LowKernelTwo) (h3 : LowKernelThree)
+    (h57 : LowKernelFiveSeven) (h11 : LowKernelLarge) : LowRelative := by
+  suffices h : ∀ (N : ℕ) (G : Type) [AddCommGroup G] [Fintype G], IsAddCyclic G →
+      Fintype.card G = N → ∀ (ν : G) (d B : ℝ), 0 < d → d < 1 / 3 → Pays ν d B → relSup ν d ≤ B by
+    intro G _ _ hcyc ν d B h0 h1 hP
+    exact h _ G hcyc rfl ν d B h0 h1 hP
+  intro N
+  induction N using Nat.strong_induction_on with
+  | _ N ih =>
+  intro G _ _ hcyc hN ν d B hd0 hd1 hP
+  by_cases hN1 : N = 1
+  · exact ((relSup_le_unit (hN.trans hN1) ν hd0.le).trans (hS d hd0 (by linarith))).trans hP.env
+  have hp : N.minFac.Prime := Nat.minFac_prime hN1
+  obtain ⟨H, _, _, π, hs, hk, he⟩ := exists_kernel (G := G) hp
+    (by rw [hN]; exact Nat.minFac_dvd N)
+  have hposH : 0 < Fintype.card H := Fintype.card_pos_iff.mpr ⟨0⟩
+  have hlt : Fintype.card H < N := by
+    rw [← hN, he]; exact lt_mul_of_one_lt_left hposH hp.one_lt
+  have hcH : IsAddCyclic H := isAddCyclic_of_surjective π hs
+  have hIH : ∀ (θ : H) (d B : ℝ), 0 < d → d < 1 / 3 → Pays θ d B → relSup θ d ≤ B :=
+    fun θ d B h0 h1 hθ => ih _ hlt H hcH rfl θ d B h0 h1 hθ
+  have hq : relSup (π ν) d ≤ B := hIH (π ν) d B hd0 hd1 (hP.map π hs)
+  have hkp : (Nat.card π.ker).Prime := hk ▸ hp
+  by_cases e2 : N.minFac = 2
+  · exact h2 G H π hcyc hs (hk.trans e2)
+      (fun θ d B h1 h2 hθ h6 => hR H hcH θ d B h1 h2 hθ h6) hIH ν d B hd0 hd1 hP
+  by_cases e3 : N.minFac = 3
+  · exact h3 G H π hcyc hs hkp (hk.trans e3) ν d B hd0 hd1 hP hq
+  by_cases e5 : N.minFac = 5 ∨ N.minFac = 7
+  · exact h57 G H π hcyc hs hkp (by rw [hk]; exact e5) ν d B hd0 hd1 hP hq
+  · refine h11 G H π hcyc hs hkp ?_ ν d B hd0 hd1 hP hq
+    rw [hk]
+    push Not at e5
+    by_contra hlt11
+    have h2le := hp.two_le
+    generalize N.minFac = p at *
+    have : p ≤ 10 := by omega
+    interval_cases p <;> first | omega | exact absurd hp (by norm_num)
+
+/-! ## Theorem 3 on cyclic groups and the main theorem -/
+
+theorem pays_cyclicCandidate (q : ℕ) [NeZero q] (ν : ZMod q) (d : ℝ) :
+    Pays ν d (cyclicCandidate q ν.val d) := by
+  have hb := Shortcut.WIN.Summit.candidate_budget q ν.val d
+  refine ⟨hb.env, ?_, ?_⟩
+  · intro J hJ
+    obtain ⟨h0, hq, hn⟩ := Shortcut.WIN.Summit.index_not_dvd J hJ
+    exact hb.div _ h0 hq hn
+  · intro p hp hpq hpν
+    rw [ZMod.card] at hpq
+    refine hb.prime p hp hpq (fun h => hpν ?_)
+    obtain ⟨k, hk⟩ := h
+    exact ⟨(k : ZMod q), by rw [nsmul_eq_mul, ← Nat.cast_mul, ← hk, ZMod.natCast_zmod_val]⟩
+
+/-- Theorem 3 (upper bound) for `ZMod q`, from §9 and §10. -/
+theorem cyclicUpper_of_paper (hO : UpperOrdinary) (hL : LowRelative) : CyclicUpper := by
+  intro q _ ν Ω hΩ d hd hh
+  have hcyc : IsAddCyclic (ZMod q) := inferInstance
+  have hP := pays_cyclicCandidate q ν d
+  rcases le_or_gt (1 / 3) d with h | h
+  · exact hO (ZMod q) hcyc ν d _ h hh hP Ω hΩ
+  · exact ((le_csSup (ordinaryValues_bdd ν hd.le) (Or.inr ⟨Ω, hΩ, rfl⟩)).trans
+      (CoreJiaR7.ordinarySup_le_relSup ν hd.le)).trans (hL (ZMod q) hcyc ν d _ hd h hP)
+
+/-- **Main theorem, assembled as in the paper.**  Hypotheses, in the order of the text:
+§6 (trivial group), §§7–8 (upper kernels), §10 (orders 2 and 3), §12 (orders 5 and 7),
+§11 (orders `≥ 11`); then the discrete inputs: Appendix A (bridge), §2 (constructions),
+§3 (Proposition 3.1: repeated sums and reflection), §1 (`c ≥ 1`). -/
+theorem erdos361_of_paper
+    (hScalar : ScalarRelative) (hUpper : UpperKernel)
+    (hTwo : LowKernelTwo) (hThree : LowKernelThree)
+    (hFiveSeven : LowKernelFiveSeven) (hLarge : LowKernelLarge)
+    (hBridge : DiscreteModelBridge) (hLower : CandidateLowerBound)
+    (hRepeated : DistinctSumBridge) (hReflection : ReflectionBridge)
+    (hLargeCutoff : LargeCutoffBridge) : Erdos361Asymptotic :=
+  original_asymptotic_of_cyclic
+    (cyclicUpper_of_paper (upperOrdinary_of_kernel hScalar hUpper)
+      (lowRelative_of_kernels hScalar (upperRelative_of_kernel hScalar hUpper) hTwo
+        hThree hFiveSeven hLarge))
+    hBridge hLower hRepeated hReflection hLargeCutoff
+
+/-! ## Kernel statements from rows -/
+
+theorem count_le_of_rows {G H : Type} [AddCommGroup G] [Fintype G] [AddCommGroup H] [Fintype H]
+    {π : G →+ H} (hπ : Function.Surjective π) {M : G → Set ℝ} (hM : RelSource M) {ν : G}
+    {d B : ℝ} (hd : 0 < d) (hp : (Nat.card π.ker).Prime)
+    (h : ∑ i ∈ Finset.range (Nat.card π.ker), (L π M d i / d + V π M ν d i / d) ≤
+      (Nat.card π.ker : ℝ) * (2 * B / d)) :
+    prefixMass M d + prefixMass (safe M ν) d ≤ 2 * B := by
+  have hpR : (0 : ℝ) < Nat.card π.ker := by exact_mod_cast hp.pos
+  simp only [← add_div] at h
+  rw [← Finset.sum_div, CoreJiaR7Counted.exact_S hπ hM, mul_div_assoc] at h
+  have := le_of_mul_le_mul_left h hpR
+  exact (div_le_div_iff_of_pos_right hd).mp this
+
+/-- §§7–8 from the rows. -/
+theorem upperKernel_of_rows (hR : UpperRowsOfFailure) (hC : UpperCount) : UpperKernel := by
+  classical
+  intro p hp h5 G H _ _ _ _ π hcyc hπ hk hcop ν d h1 h2
+  subst hk
+  have hd0 : 0 < d := by linarith
+  have hER : envelope d ≤ relSup (π ν) d := env_le_relSup (π ν) hd0.le
+  have hst : ¬ InMul (Nat.card π.ker) ν → stair (Nat.card π.ker) d ≤
+      (if InMul (Nat.card π.ker) ν then envelope d else stair (Nat.card π.ker) d) :=
+    fun hA => (ite_eq_right hA).ge
+  refine relSup_le ((Erdos361.W0Foundations.envelope_nonneg d).trans
+    (hER.trans (le_max_left _ _))) fun M hM hJ => ?_
+  by_contra hcon
+  obtain ⟨β, hβ⟩ := hR G H π hπ hp hcop ν d _ h1 h2 (hER.trans (le_max_left _ _))
+    (fun hA => (hst hA).trans (le_max_right _ _)) (le_max_left _ _) M hM hJ
+    (by linarith [not_le.mp hcon])
+  have := count_le_of_rows hπ hM hd0 hp (hC _ _ _ _ _ _ _ hβ)
+  exact hcon (by linarith)
+
+/-- One kernel step of §§10–12 from the rows. -/
+theorem lowKernel_of_rows {P : ℕ → Prop} (hR : LowRowsOfFailure) (hC : LowCount P) :
+    LowKernel P := by
+  intro G H _ _ _ _ π hcyc hπ hp hPp ν d B h0 h1 hP hq
+  refine relSup_le hP.nonneg fun M hM hJ => ?_
+  by_contra hcon
+  obtain ⟨β, hβ⟩ := hR G H π hcyc hπ hp ν d B h0 h1 hP hq M hM hJ
+    (by linarith [not_le.mp hcon])
+  have := count_le_of_rows hπ hM h0 hp (hC _ _ _ _ _ _ _ hPp hβ)
+  exact hcon (by linarith)
+
+end Erdos361.Paper
+end
+
+#print axioms Erdos361.Paper.erdos361_of_paper
