@@ -3,10 +3,8 @@ import Erdos361.Paper.Defs
 /-!
 # Statements of the paper's main results (E361_Unified §§3–12)
 
-Every result is a `def … : Prop`; nothing is asserted here.  Restriction recorded once and for all:
-the paper treats arbitrary finite abelian groups, here the groups in §§7–12 are finite *cyclic*
-groups in `Type` (the main theorem only needs `ZMod q`, and quotients of cyclic groups are cyclic).
-§5 and the trivial-group bound of §6 have no such restriction.
+Every result is a `def … : Prop`; nothing is asserted here.  As in the paper, the groups are
+arbitrary finite abelian groups (in `Type`).
 -/
 
 set_option autoImplicit false

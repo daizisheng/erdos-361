@@ -1,6 +1,6 @@
 import Erdos361.Layered.Upper.Reflect
 
-/-! # Two- and three-fold bounds (new Lemmas 8.196–8.198)
+/-! # Two- and three-fold bounds (`lem:up-fullfibre`)
 
 `Pi d b = (2d-1/2-b) + (d-2b)⁺ = max (2d-1/2-b) (3d-1/2-3b)`,
 `Tr d b = (4d-1-b) + (d-2b)⁺ = max (4d-1-b) (5d-1-3b)`. -/
@@ -69,7 +69,7 @@ theorem label_outside {C : Q → Set ℝ} {d : ℝ} (hd : 0 ≤ d) {α : Q} {B :
     (fun g hg => AddSubgroup.subset_closure hg)
   linarith [hJ _ h]
 
-/-- A hole at time `≥ h` forces `μ(C;h) ≤ h/2` (Lemma 8.23). -/
+/-- A hole at time `≥ h` forces `μ(C;h) ≤ h/2` (`lem:half-density-ray`). -/
 theorem half_of_hole {C : Q → Set ℝ} (hC : RelSource C) {h t : ℝ} {g : Q} (h0 : 0 ≤ h)
     (ht : h ≤ t) (hn : t ∉ C g) : prefixMass C h ≤ h / 2 := by
   rcases h0.eq_or_lt with rfl | h0

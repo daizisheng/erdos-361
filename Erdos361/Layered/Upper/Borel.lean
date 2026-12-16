@@ -1,6 +1,6 @@
-import Erdos361.Layered.Upper.SetU
+import Erdos361.Layered.Upper.Tools
 
-/-! # Lemma 8.19 (Borel source), in the form used by Theorem 8.221
+/-! # Families whose finite sums avoid the target (`lem:borel-approx`)
 
 A closed family whose iterated sums (restricted to `[0,d]`) never reach `(1, ν)` has prefix mass
 at most the ordinary capacity of `ν`.  Instead of general finite sums the hypotheses name a second
@@ -80,7 +80,7 @@ theorem sumFamilies_mem_F {X F : Q → Set ℝ} {d : ℝ}
     have h2 : a + b ∈ F q := by rw [show a + b = b + a by ring]; exact h1
     exact h2
 
-/-- **Lemma 8.19** in the needed form. -/
+/-- `lem:borel-approx`, in the form used for `lem:up-middle`. -/
 theorem sums_avoid_bound {X F : Q → Set ℝ} {ν : Q} {d : ℝ} (hd : 0 < d) (hd2 : 2 * d < 1)
     (hXc : ∀ q, IsClosed (X q)) (hX0 : ∀ q t, t ∈ X q → 0 ≤ t)
     (hXF3 : ∀ g h k (s t r : ℝ), s ∈ X g → t ∈ X h → r ∈ X k → s ∈ Icc 0 d → t ∈ Icc 0 d →

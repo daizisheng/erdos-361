@@ -1,7 +1,7 @@
 import Erdos361.Paper.NumBasic
 import Erdos361.Paper.Budget
 import Erdos361.Paper.Window.Final
-import Erdos361.Layered.Upper.SetU
+import Erdos361.Layered.Upper.Tools
 
 /-!
 # §10, kernel of order 2: staircase doubling and the half target

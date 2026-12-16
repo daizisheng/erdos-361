@@ -2,7 +2,7 @@ import Erdos361.Layered.Common.OrdinaryThird
 import Erdos361.Layered.Common.CoreJiaR7Sparse
 import Erdos361.Layered.Interface.MultiSourceGrowth
 
-/-! # Complementary layers and reflections (new §8.10, Lemmas 8.196–8.198)
+/-! # Complementary layers and reflections (towards `lem:up-fullfibre`)
 
 Raw two- and three-fold reflection bounds in `(1, α)`, and the vacancy bound
 `1 - μ(C;1) ≤ (d-b) + (d-2b)⁺` for a relative source `C` whose labels on `[0,d]` generate, with

@@ -19,7 +19,7 @@ open Set MeasureTheory
 open Erdos361.Final Erdos361.W0Contract
 open CoreJia.RealFiniteGrowth (mass)
 open CoreJiaR7 (RelSource InMul relSup safe)
-open CoreJiaR7Counted hiding layer_add_zero
+open CoreJiaR7Counted
 open Shortcut.W8UP
 
 namespace Erdos361.Paper

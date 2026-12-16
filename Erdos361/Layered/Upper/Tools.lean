@@ -1,9 +1,9 @@
 import Erdos361.Layered.Upper.Pair
-import Erdos361.Layered.Upper.Scalar
+import Erdos361.W0.EnvelopeLower
 import Erdos361.Critical.V4OrdinaryCompatibility
 import Erdos361.Layered.Interface.ScalarCandidates
 
-/-! # Common tools for the order-2 and order-3 kernels -/
+/-! # Common tools for kernels of prime order -/
 
 set_option autoImplicit false
 noncomputable section
@@ -204,101 +204,25 @@ theorem label_of_relSup {C : G → Set ℝ} {d : ℝ} (hd : 0 ≤ d) {α : G} {B
   have h2 := CoreJiaR7.ordinarySup_le_relSup α hd
   linarith
 
-/-- The double cover (copy of the construction inside `CoreJiaR7Counted.qt`). -/
-theorem double_cover {M : G → Set ℝ} {η : G} {d : ℝ} (hM : RelSource M)
-    (hJ : 0 < prefixMass (CoreJiaR7.safe M η) d) {ε₀ : ℝ} (hε₀ : 0 < ε₀) :
-    ∃ Mt : G × ZMod 2 → Set ℝ, TargetAdmissible Mt (η, 1) ∧
-      (prefixMass M d + prefixMass (CoreJiaR7.safe M η) d) / 2 - ε₀ ≤ prefixMass Mt d ∧
-      ∃ g t, t ∈ Mt (g, 1) ∧ t ∈ Icc 0 d := by
-  set ε := min ε₀ (prefixMass (CoreJiaR7.safe M η) d / 2) with hεd
-  have hε : 0 < ε := lt_min hε₀ (by linarith)
-  have hε1 : ε ≤ ε₀ := min_le_left _ _
-  have hε2 : ε ≤ prefixMass (CoreJiaR7.safe M η) d / 2 := min_le_right _ _
-  obtain ⟨K, hKsub, hKc, hKm⟩ := inner_compact (X := CoreJiaR7.safe M η)
-    (fun g => safe_measurable hM g) d hε
-  set I : G → Set ℝ := CoreJia.RealFiniteGrowth.sumset K M with hIdef
-  have hIc : ∀ g, IsClosed (I g) := fun g =>
-    isClosed_iUnion_of_finite fun g1 => (hM.closed (g - g1)).add_left_of_isCompact (hKc g1)
-  have hIJ : ∀ g x, x ∈ I g → x ∈ CoreJiaR7.safe M η g := by
-    intro g x hx
-    obtain ⟨g1, a, ha, m, hm, rfl⟩ := mem_iUnion.mp hx
-    have := CoreJiaR7.safe_add hM (hKsub g1 ha).1 hm
-    rwa [show g1 + (g - g1) = g by abel] at this
-  have hIM : ∀ g x, x ∈ I g → x ∈ M g := fun g x hx => (hIJ g x hx).1
-  have hIadd : ∀ g g' x y, x ∈ I g → y ∈ M g' → x + y ∈ I (g + g') := by
-    intro g g' x y hx hy
-    obtain ⟨g1, a, ha, m, hm, rfl⟩ := mem_iUnion.mp hx
-    refine mem_iUnion.mpr ⟨g1, a, ha, m + y, ?_, by ring⟩
-    have := hM.additive _ _ _ _ hm hy
-    rwa [show g - g1 + g' = g + g' - g1 by abel] at this
-  have hKI : ∀ g, K g ⊆ I g := fun g x hx =>
-    mem_iUnion.mpr ⟨g, x, hx, 0, by simpa using hM.origin, by ring⟩
-  -- the double cover on `G × C₂`
-  set Mt : G × ZMod 2 → Set ℝ := fun x => if x.2 = 0 then M x.1 else I x.1 with hMtdef
-  have hMt0 : ∀ g, Mt (g, 0) = M g := fun g => by simp [hMtdef]
-  have hMt1 : ∀ g, Mt (g, 1) = I g := fun g => by simp [hMtdef]
-  have hMtsub : ∀ x t, t ∈ Mt x → t ∈ M x.1 := by
-    rintro ⟨g, c⟩ t ht
-    rcases zmod2_cases c with rfl | rfl
-    · rwa [hMt0] at ht
-    · rw [hMt1] at ht
-      exact hIM g t ht
-  have hadm : Erdos361.Final.TargetAdmissible Mt (η, 1) := by
-    refine ⟨fun x t ht => hM.nonneg _ _ (hMtsub x t ht), ?_, ?_, ?_, ?_⟩
-    · rintro ⟨g, c⟩
-      rcases zmod2_cases c with rfl | rfl
-      · rw [hMt0]; exact hM.closed g
-      · rw [hMt1]; exact hIc g
-    · show (0 : ℝ) ∈ Mt (0, 0)
-      rw [hMt0]
-      exact hM.origin
-    · rintro ⟨g, c⟩ ⟨g', c'⟩ s t hs ht
-      rcases zmod2_cases c with rfl | rfl <;> rcases zmod2_cases c' with rfl | rfl
-      · rw [hMt0] at hs ht
-        show s + t ∈ Mt (g + g', 0 + 0)
-        rw [zero_add, hMt0]
-        exact hM.additive _ _ _ _ hs ht
-      · rw [hMt0] at hs
-        rw [hMt1] at ht
-        show s + t ∈ Mt (g + g', 0 + 1)
-        rw [zero_add, hMt1, add_comm s t, add_comm g g']
-        exact hIadd _ _ _ _ ht hs
-      · rw [hMt1] at hs
-        rw [hMt0] at ht
-        show s + t ∈ Mt (g + g', 1 + 0)
-        rw [add_zero, hMt1]
-        exact hIadd _ _ _ _ hs ht
-      · rw [hMt1] at hs ht
-        show s + t ∈ Mt (g + g', 1 + 1)
-        rw [show (1 : ZMod 2) + 1 = 0 by decide, hMt0]
-        exact hM.additive _ _ _ _ (hIM _ _ hs) (hIM _ _ ht)
-    · show (1 : ℝ) ∉ Mt (η, 1)
-      rw [hMt1]
-      intro h1
-      exact CoreJiaR7.target_not_safe hM η (hIJ η 1 h1)
-  -- mass of the double cover
-  have hmass : prefixMass Mt d = (prefixMass M d + prefixMass I d) / 2 := by
-    unfold prefixMass
-    rw [Fintype.sum_prod_type]
-    simp only [sum_zmod2, hMt0, hMt1]
-    rw [Finset.sum_add_distrib, Fintype.card_prod, ZMod.card]
-    push_cast
-    field_simp
-  have hKI' : CoreJia.RealFiniteGrowth.mass K ≤ prefixMass I d := by
-    unfold CoreJia.RealFiniteGrowth.mass prefixMass intervalMass
-    apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg _)
-    apply Finset.sum_le_sum
-    intro g _
-    exact ENNReal.toReal_mono (CoreJia.intervalMass_finite _ _)
-      (measure_mono (fun x hx => ⟨hKI g hx, (hKsub g hx).2⟩))
-  refine ⟨Mt, hadm, by rw [hmass]; linarith, ?_⟩
-  obtain ⟨g, t, ht⟩ := exists_nonempty_of_mass_pos (K := K) (by linarith)
-  exact ⟨g, t, by rw [hMt1]; exact hKI g ht, (hKsub g ht).2⟩
+/-- `b - 1/(k+2) ≤ S(d)` for `1/(k+2) ≤ b ≤ min d (1/(k+1))`. -/
+theorem envelope_first_gamma (k : ℕ) {b d : ℝ} (hb : b ≤ 1 / ((k : ℝ) + 1))
+    (hab : 1 / ((k : ℝ) + 2) ≤ b) (hbd : b ≤ d) : b - 1 / ((k : ℝ) + 2) ≤ envelope d := by
+  have ha0 : (0 : ℝ) ≤ 1 / ((k : ℝ) + 2) := by positivity
+  have h := Erdos361.W0EnvelopeLower.intervals_le_envelope k (d := d)
+    (ha0.trans (hab.trans hbd)) (fun _ : Fin 1 => 1 / ((k : ℝ) + 2)) (fun _ : Fin 1 => b)
+    (fun _ => ha0) (fun _ => hab) (fun _ => hbd)
+    (by
+      intro _ t ht
+      apply Set.mem_iUnion.mpr
+      refine ⟨0, ?_⟩
+      simp only [Nat.cast_zero, zero_add]
+      exact ⟨ht.1, ht.2.trans_le hb⟩)
+    (by intro i j hij; exact False.elim (hij (Subsingleton.elim _ _)))
+  simpa using h
 
 end Shortcut.W8UP
 end
 
 #print axioms Shortcut.W8UP.index_le_ordinarySup
 #print axioms Shortcut.W8UP.label_of_relSup
-#print axioms Shortcut.W8UP.double_cover
 #print axioms Shortcut.W8UP.prefix_full

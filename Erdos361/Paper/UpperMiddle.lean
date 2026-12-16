@@ -22,7 +22,7 @@ open Set MeasureTheory
 open Erdos361.Final Erdos361.W0Contract
 open CoreJia.RealFiniteGrowth (mass)
 open CoreJiaR7 (RelSource InMul relSup safe)
-open CoreJiaR7Counted hiding layer_add_zero
+open CoreJiaR7Counted
 open Shortcut.W8UP
 
 namespace Erdos361.Paper
@@ -351,7 +351,7 @@ theorem nested_layers (hΩ : TargetAdmissible Ω ν) {m : ℕ} (hk : Nat.card σ
       (layer σ Ω (2 * 3 ^ m - i)) (layer σ Ω (3 * 3 ^ m - i)) (σ ν) where
   source := layer_rel0 (rel_of_adm hΩ)
   full_sub := layer_anti σ Ω (Nat.zero_le _)
-  full_add _ _ _ _ hs ht := layer_add_zero hΩ.additive hs ht
+  full_add _ _ _ _ hs ht := layer_add_zero σ hΩ.additive hs ht
   avoids h := hΩ.avoids (layer_top_all h ν rfl)
   closedE := layer_closed σ hΩ.closed _
   closedX := layer_closed σ hΩ.closed _
@@ -359,7 +359,7 @@ theorem nested_layers (hΩ : TargetAdmissible Ω ν) {m : ℕ} (hk : Nat.card σ
   ED := layer_anti σ Ω (Nat.zero_le _)
   XE := layer_anti σ Ω (by omega)
   YX := layer_anti σ Ω (by omega)
-  addE _ h _ _ hs ht := layer_add_zero hΩ.additive hs (layer_anti σ Ω (Nat.zero_le _) h ht)
+  addE _ h _ _ hs ht := layer_add_zero σ hΩ.additive hs (layer_anti σ Ω (Nat.zero_le _) h ht)
   addXX _ _ _ _ hs ht := sigma_kneser hΩ.additive hk hi1 hil hs ht
   addEY _ _ _ _ hs ht := sigma_pigeon hΩ.additive hs ht (by rw [hk, pow_succ]; omega)
 
@@ -368,7 +368,7 @@ theorem nested_self (hΩ : TargetAdmissible Ω ν) (hk : Nat.card σ.ker = 1) :
     Nested (layer σ Ω 0) (layer σ Ω 0) (layer σ Ω 0) (layer σ Ω 0) (layer σ Ω 0) (σ ν) where
   source := layer_rel0 (rel_of_adm hΩ)
   full_sub _ := subset_rfl
-  full_add _ _ _ _ hs ht := layer_add_zero hΩ.additive hs ht
+  full_add _ _ _ _ hs ht := layer_add_zero σ hΩ.additive hs ht
   avoids h := hΩ.avoids (layer_top_all (by rw [hk]; exact h) ν rfl)
   closedE := layer_closed σ hΩ.closed _
   closedX := layer_closed σ hΩ.closed _
@@ -376,9 +376,9 @@ theorem nested_self (hΩ : TargetAdmissible Ω ν) (hk : Nat.card σ.ker = 1) :
   ED _ := subset_rfl
   XE _ := subset_rfl
   YX _ := subset_rfl
-  addE _ _ _ _ hs ht := layer_add_zero hΩ.additive hs ht
-  addXX _ _ _ _ hs ht := layer_add_zero hΩ.additive hs ht
-  addEY _ _ _ _ hs ht := layer_add_zero hΩ.additive hs ht
+  addE _ _ _ _ hs ht := layer_add_zero σ hΩ.additive hs ht
+  addXX _ _ _ _ hs ht := layer_add_zero σ hΩ.additive hs ht
+  addEY _ _ _ _ hs ht := layer_add_zero σ hΩ.additive hs ht
 
 end layers
 

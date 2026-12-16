@@ -116,67 +116,8 @@ theorem sigma_kneser {Ω : G → Set ℝ}
   show 3 * 3 ^ m - i + 1 ≤ _
   omega
 
-/-- Three middle layers of a `3`-power kernel sum into the top layer. -/
-theorem sigma_triple {Ω : G → Set ℝ}
-    (hadd : ∀ g g' (s t : ℝ), s ∈ Ω g → t ∈ Ω g' → s + t ∈ Ω (g + g'))
-    {σ : G →+ H} {m : ℕ} (hker : Nat.card σ.ker = 3 ^ (m + 1))
-    {s t r : ℝ} {h₁ h₂ h₃ : H} {i : ℕ} (hi1 : 1 ≤ i) (hil : i ≤ 3 ^ m)
-    (hs : s ∈ layer σ Ω (2 * 3 ^ m - i) h₁) (ht : t ∈ layer σ Ω (2 * 3 ^ m - i) h₂)
-    (hr : r ∈ layer σ Ω (2 * 3 ^ m - i) h₃) :
-    s + (t + r) ∈ layer σ Ω (Nat.card σ.ker - 1) (h₁ + (h₂ + h₃)) := by
-  classical
-  letI : DecidableEq G := Classical.decEq G
-  have hA : 2 * 3 ^ m - i + 1 ≤ (fiberPts σ Ω s h₁).card := hs
-  have hB : 2 * 3 ^ m - i + 1 ≤ (fiberPts σ Ω t h₂).card := ht
-  have hC : 2 * 3 ^ m - i + 1 ≤ (fiberPts σ Ω r h₃).card := hr
-  obtain ⟨g₀, hg₀⟩ : (fiberPts σ Ω s h₁).Nonempty := Finset.card_pos.mp (by omega)
-  obtain ⟨g₁, hg₁⟩ : (fiberPts σ Ω t h₂).Nonempty := Finset.card_pos.mp (by omega)
-  obtain ⟨g₂, hg₂⟩ : (fiberPts σ Ω r h₃).Nonempty := Finset.card_pos.mp (by omega)
-  have hS : Fintype.card ↥σ.ker = 3 ^ (m + 1) := by rw [← Nat.card_eq_fintype_card]; exact hker
-  have hkn := fiber_triple hS (fiber_coset hg₀) (fiber_coset hg₁) (fiber_coset hg₂) hi1 hil
-    (by omega) (by omega) (by omega)
-  refine layer_full_of_all (g₀ := g₀ + (g₁ + g₂)) ?_ ?_
-  · rw [map_add, map_add, (mem_fiberPts.mp hg₀).1, (mem_fiberPts.mp hg₁).1,
-      (mem_fiberPts.mp hg₂).1]
-  · intro g hg
-    have hmem : g ∈ fiberPts σ Ω s h₁ + fiberPts σ Ω t h₂ + fiberPts σ Ω r h₃ := by
-      refine hkn g ?_
-      rw [AddMonoidHom.mem_ker, map_sub, hg, map_add, map_add,
-        (mem_fiberPts.mp hg₀).1, (mem_fiberPts.mp hg₁).1, (mem_fiberPts.mp hg₂).1]
-      abel
-    obtain ⟨w, hw, z, hz, rfl⟩ := Finset.mem_add.mp hmem
-    obtain ⟨x, hx, y, hy, rfl⟩ := Finset.mem_add.mp hw
-    have h1 := hadd _ _ _ _ (mem_fiberPts.mp hy).2 (mem_fiberPts.mp hz).2
-    have h2 := hadd _ _ _ _ (mem_fiberPts.mp hx).2 h1
-    have : x + (y + z) = x + y + z := by abel
-    rwa [this] at h2
-
-/-- Every lift of a point of the top layer of a two-step quotient. -/
-theorem all_lifts_of_layer {Ω : G → Set ℝ} {σ : G →+ H} {π : H →+ Q} {s : ℝ} {q : Q}
-    (hs : s ∈ layer π (layer σ Ω (Nat.card σ.ker - 1)) (Nat.card π.ker - 1) q) :
-    ∀ g : G, π (σ g) = q → s ∈ Ω g := by
-  intro g hg
-  exact layer_top_all (layer_top_all hs (σ g) hg) g rfl
-
-/-- A sum with every lift reflects into the complement of the image family. -/
-theorem reflect_avoid {Ω : G → Set ℝ} {ν : G} (hΩ : TargetAdmissible Ω ν) {σ : G →+ H}
-    {π : H →+ Q} {s r : ℝ} {q : Q} (hs : ∀ g : G, π (σ g) = q → s ∈ Ω g) (hsr : s + r = 1) :
-    r ∉ layer π (layer σ Ω 0) 0 (π (σ ν) - q) := by
-  intro hr
-  obtain ⟨h, hh, hrh⟩ := (mem_layer_zero_iff _ _ _ _).mp hr
-  obtain ⟨g', hg', hrg⟩ := (mem_layer_zero_iff _ _ _ _).mp hrh
-  have hkey : π (σ (ν - g')) = q := by
-    rw [map_sub, map_sub, hg', hh]
-    abel
-  have := hΩ.additive _ _ _ _ (hs _ hkey) hrg
-  rw [sub_add_cancel, hsr] at this
-  exact hΩ.avoids this
-
 end Shortcut.W8UP
 end
 
 #print axioms Shortcut.W8UP.sigma_pigeon
 #print axioms Shortcut.W8UP.sigma_kneser
-#print axioms Shortcut.W8UP.sigma_triple
-#print axioms Shortcut.W8UP.all_lifts_of_layer
-#print axioms Shortcut.W8UP.reflect_avoid
