@@ -1,0 +1,22 @@
+name = "erdos361"
+version = "1.0.0"
+defaultTargets = ["Erdos361Base", "Erdos361Layered"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+
+# Statement, entry reductions, model and bridge (§2–3), W0 (§4), critical and 5‖q branches (§5–7),
+# and the §8 interface definitions.  Default Lean options.
+[[lean_lib]]
+name = "Erdos361Base"
+srcDir = "."
+globs = ["Erdos361.Axioms.Check", "Erdos361.Critical.+", "Erdos361.Entry.+", "Erdos361.Layered.Interface.+", "Erdos361.Model.+", "Erdos361.PrimeFive.+", "Erdos361.W0.+"]
+
+# The layered inequality (§8) and the final theorem `Erdos361.Final.erdos361_unconditional` (module `Erdos361.Main`).
+[[lean_lib]]
+name = "Erdos361Layered"
+srcDir = "."
+leanOptions = { pp.unicode.fun = true, relaxedAutoImplicit = false, maxSynthPendingDepth = 3 }
+globs = ["Erdos361", "Erdos361.Axioms.Native", "Erdos361.Layered.Assembly", "Erdos361.Layered.Below.+", "Erdos361.Layered.Common.+", "Erdos361.Layered.Exits.+", "Erdos361.Layered.Low.+", "Erdos361.Layered.Reduction.+", "Erdos361.Layered.Upper.+", "Erdos361.Layered.Window.+", "Erdos361.Main"]
