@@ -1,6 +1,5 @@
 import Erdos361.Paper.Statements
 import Erdos361.Paper.KernelTwoNum
-import Erdos361.Layered.Window.IndexAux
 import Erdos361.Model.DiscreteBridge
 import Erdos361.Entry.Unified.LowerBound
 import Erdos361.Entry.Unified.Bridges
@@ -96,12 +95,52 @@ theorem lowRelative_of_kernels (hS : ScalarRelative) (hR : UpperRelative)
 
 /-! ## Theorem 3 on cyclic groups and the main theorem -/
 
+/-- The four inequalities packed in `cyclicCandidate`. -/
+structure Budget (q r : ℕ) (d B : ℝ) : Prop where
+  zero : 0 ≤ B
+  env : envelope d ≤ B
+  div : ∀ k : ℕ, 0 < k → k ∣ q → ¬ k ∣ r → d / (k : ℝ) ≤ B
+  prime : ∀ p : ℕ, p.Prime → p ∣ q → ¬ p ∣ r → stair p d ≤ B
+
+
+
+theorem candidate_budget (q : ℕ) [NeZero q] (r : ℕ) (d : ℝ) :
+    Budget q r d (cyclicCandidate q r d) := by
+  let K : Set ℕ := Set.Iic q
+  have hf : K.Finite := Set.finite_Iic _
+  have hb : BddAbove (cyclicValues q r d) := by
+    have hlow := hf.image (fun k : ℕ => d / (k : ℝ))
+    have hhigh := hf.image (fun p : ℕ => stair p d)
+    apply ((hlow.union hhigh).insert 0).bddAbove.mono
+    intro x hx
+    rcases hx with ((hzero | ⟨k, _, hk, _, rfl⟩) | ⟨p, _, hp, _, rfl⟩)
+    · exact Or.inl (show x = 0 from hzero)
+    · exact Or.inr (Or.inl ⟨k, Nat.le_of_dvd (NeZero.pos q) hk, rfl⟩)
+    · exact Or.inr (Or.inr ⟨p, Nat.le_of_dvd (NeZero.pos q) hp, rfl⟩)
+  have h0 : (0 : ℝ) ∈ cyclicValues q r d := Or.inl (Or.inl rfl)
+  refine ⟨(le_csSup hb h0).trans (le_max_right _ _), le_max_left _ _, ?_, ?_⟩
+  · intro k hk hkq hkr
+    exact (le_csSup hb (show d / (k : ℝ) ∈ cyclicValues q r d from
+      Or.inl (Or.inr ⟨k, hk, hkq, hkr, rfl⟩))).trans (le_max_right _ _)
+  · intro p hp hpq hpr
+    exact (le_csSup hb (show stair p d ∈ cyclicValues q r d from
+      Or.inr ⟨p, hp, hpq, hpr, rfl⟩)).trans (le_max_right _ _)
+
+theorem index_not_dvd {q : ℕ} [NeZero q] (J : AddSubgroup (ZMod q)) {ν : ZMod q} (hν : ν ∉ J) :
+    0 < J.index ∧ J.index ∣ q ∧ ¬ J.index ∣ ν.val := by
+  refine ⟨Nat.pos_of_ne_zero J.index_ne_zero_of_finite, ?_, ?_⟩
+  · simpa [Nat.card_eq_fintype_card, ZMod.card] using J.index_dvd_card
+  · rintro ⟨k, hk⟩
+    apply hν
+    have := index_nsmul_mem' J (k : ZMod q)
+    rwa [nsmul_eq_mul, ← Nat.cast_mul, ← hk, ZMod.natCast_zmod_val] at this
+
 theorem pays_cyclicCandidate (q : ℕ) [NeZero q] (ν : ZMod q) (d : ℝ) :
     Pays ν d (cyclicCandidate q ν.val d) := by
-  have hb := Shortcut.WIN.Summit.candidate_budget q ν.val d
+  have hb := candidate_budget q ν.val d
   refine ⟨hb.env, ?_, ?_⟩
   · intro J hJ
-    obtain ⟨h0, hq, hn⟩ := Shortcut.WIN.Summit.index_not_dvd J hJ
+    obtain ⟨h0, hq, hn⟩ := index_not_dvd J hJ
     exact hb.div _ h0 hq hn
   · intro p hp hpq hpν
     rw [ZMod.card] at hpq
