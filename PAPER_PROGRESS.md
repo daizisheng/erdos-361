@@ -65,7 +65,7 @@ Names are in `Erdos361.Paper` unless given in full. `proved-new`: written for th
 | 8.4 | `lem:pre-pair` | `row_pair` | proved-new |
 | 8.5–8.10 | `lem:pre-decomp` … `lem:pre-sums` | `two_prefix_split`, `Rows.gap_slope`, `two_prefix_core`, `two_prefix_dense` | proved-new |
 | 9.1 | `lem:up-dense` | `upperCount_dense_large` | proved-new |
-| 9.3 | `lem:up-phase` | `row_phase` | proved-new |
+| 9.3 | `lem:up-phase` | `row_phase` (k > 0); `Index.lem_up_phase` (k ≥ 0, as stated) | proved-new |
 | 9.4 | `lem:up-sparse` | `upperCount_sparse` | proved-new |
 | 9.5 | `lem:up-R` | `row_center`, `row_center'`, `row_center_self` | proved-new |
 | 9.6 | `lem:up-short` | `upperCount_dense_small` | proved-new |

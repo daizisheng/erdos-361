@@ -662,12 +662,15 @@ section kernel
 variable {G H : Type} [AddCommGroup G] [Fintype G] [AddCommGroup H] [Fintype H]
 variable {π : G →+ H} {M : G → Set ℝ} {ν : G} {d : ℝ}
 
-/-- **Lemma 9.3 (Phase bound)**, `lem:up-phase`. -/
+/-- **Lemma 9.3 (Phase bound)**, `lem:up-phase`, for every `k ≥ 0` as in the paper; the case
+`k = 0` is `0 ≤ 0`. -/
 theorem lem_up_phase (hp : (Nat.card π.ker).Prime) (hM : RelSource M)
     (h6 : (Fintype.card H).Coprime 6) (hd1 : 1 / 3 ≤ d) (hd2 : d ≤ 1 / 2) (j k : ℕ)
-    (hj : 0 < V π M ν d j / d) (hk : 0 < k) (hjk : j + k + 1 = Nat.card π.ker - 1) :
-    ∑ i ∈ Icc 1 k, L π M d i / d ≤ k * max (1 - 1 / d / 4) ((7 - 1 / d) / 12) :=
-  row_phase hp hM h6 hd1 hd2 j k hj hk hjk
+    (hj : 0 < V π M ν d j / d) (hjk : j + k + 1 = Nat.card π.ker - 1) :
+    ∑ i ∈ Icc 1 k, L π M d i / d ≤ k * max (1 - 1 / d / 4) ((7 - 1 / d) / 12) := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · simp
+  · exact row_phase hp hM h6 hd1 hd2 j k hj hk hjk
 
 end kernel
 
