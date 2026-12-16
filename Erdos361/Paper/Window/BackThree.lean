@@ -51,7 +51,8 @@ private theorem rf (w : Win L a G T) (x y : ℝ) (h : y = L - x) : G x - G y = L
 
 /-- `win w k`: window of the clock `k a`. -/
 local macro "win " w:ident k:num : tactic =>
-  `(tactic| (refine bt_win $w $k $k (by norm_num) (by norm_num) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ <;> linarith))
+  `(tactic| (refine bt_win $w $k $k (by norm_num) (by norm_num) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ <;>
+    linarith))
 /-- `wmon w k`: that window is monotone. -/
 local macro "wmon " w:ident k:num : tactic =>
   `(tactic| (refine bt_wmono $w $k $k (by norm_num) ?_ ?_ ?_ <;> linarith))
@@ -79,12 +80,11 @@ private theorem row4_1 (w : Win 60 a G T) (hl : 23/4 ≤ a) (hr : a ≤ 19/3) :
       G (46 - a) - G (46 - 2 * a) := by win w 1
   have h6 : G (14 + a) - G 14 + (G 23 - G (23 - a)) ≤ G (37 + a) - G 37 := by win w 1
   have h7 : 3 * (G 46 - G (14 + 5 * a)) ≤ G 138 - G (42 + 15 * a) := by dil w 3 0
-  linarith [h1, h2, h3, h4, h5, h6, h7, lo w (23 - 3 * a) (by linarith),
-    rf w (46 - 2 * a) (14 + 2 * a) (by ring), rf w 37 23 (by ring),
-    rf w (46 - a) (14 + a) (by ring), rf w (37 + a) (23 - a) (by ring),
+  linarith [lo w (23 - 3 * a) (by linarith), rf w (46 - 2 * a) (14 + 2 * a) (by ring),
+    rf w 37 23 (by ring), rf w (46 - a) (14 + a) (by ring), rf w (37 + a) (23 - a) (by ring),
     rf w (14 + 5 * a) (46 - 5 * a) (by ring), rf w 46 14 (by ring),
     rf w (42 + 15 * a) (18 - 15 * a) (by ring), lo w (18 - 15 * a) (by linarith),
-    rf w 138 ((-78)) (by ring), lo w ((-78)) (by linarith)]
+    rf w 138 (-78) (by ring), lo w (-78) (by linarith)]
 
 private theorem row4_2 (w : Win 60 a G T) (hl : 19/3 ≤ a) (hr : a ≤ 20/3) :
     G 23 ≤ 5 := by
@@ -102,12 +102,12 @@ private theorem row4_2 (w : Win 60 a G T) (hl : 19/3 ≤ a) (hr : a ≤ 20/3) :
   have h7 : G (20 + a) - G (20 - a) ≤ G (14 + 2 * a) - G 14 := by wmon w 2
   have h8 : G (46 - 2 * a) - G (46 - 5 * a) ≤ G (40 - a) - G (40 - 4 * a) := by wmon w 3
   have h9 : 3 * (G (40 + a) - G (20 + 4 * a)) ≤ G (120 + 3 * a) - G (60 + 12 * a) := by dil w 3 0
-  linarith [h1, h2, h3, h4, h5, h6, h7, h8, h9, lo w (23 - 3 * a) (by linarith),
-    rf w (46 - 2 * a) (14 + 2 * a) (by ring), rf w (40 - a) (20 + a) (by ring),
-    rf w 37 23 (by ring), rf w (46 - a) (14 + a) (by ring), rf w (37 + a) (23 - a) (by ring),
-    rf w (20 + 4 * a) (40 - 4 * a) (by ring), rf w (40 + a) (20 - a) (by ring),
-    rf w (60 + 12 * a) (-12 * a) (by ring), lo w (-12 * a) (by linarith),
-    rf w (120 + 3 * a) (-60 - 3 * a) (by ring), lo w (-60 - 3 * a) (by linarith)]
+  linarith [lo w (23 - 3 * a) (by linarith), rf w (46 - 2 * a) (14 + 2 * a) (by ring),
+    rf w (40 - a) (20 + a) (by ring), rf w 37 23 (by ring), rf w (46 - a) (14 + a) (by ring),
+    rf w (37 + a) (23 - a) (by ring), rf w (20 + 4 * a) (40 - 4 * a) (by ring),
+    rf w (40 + a) (20 - a) (by ring), rf w (60 + 12 * a) (-12 * a) (by ring),
+    lo w (-12 * a) (by linarith), rf w (120 + 3 * a) (-60 - 3 * a) (by ring),
+    lo w (-60 - 3 * a) (by linarith)]
 
 private theorem row4_3 (w : Win 60 a G T) (hl : 20/3 ≤ a) (hr : a ≤ 7) :
     G 23 ≤ 5 := by
@@ -123,7 +123,7 @@ private theorem row4_3 (w : Win 60 a G T) (hl : 20/3 ≤ a) (hr : a ≤ 7) :
   have h6 : G (23 - 2 * a) + G (23 - 2 * a) ≤
       G (46 - 4 * a) - G (2 * a) + G a + G a := by anch w 1 1
   have h7 : 3 * (G 14 - G (2 * a)) ≤ G (42 + 2 * a) - G (8 * a) := by dil w 3 2
-  linarith [h1, h2, h3, h4, h5, h6, h7, lo w (23 - 3 * a) (by linarith), lo w a (by linarith),
+  linarith [lo w (23 - 3 * a) (by linarith), lo w a (by linarith),
     rf w (46 - 2 * a) (14 + 2 * a) (by ring), rf w 37 23 (by ring),
     rf w (46 - a) (14 + a) (by ring), rf w (37 + a) (23 - a) (by ring),
     rf w (8 * a) (60 - 8 * a) (by ring), lo w (60 - 8 * a) (by linarith),
@@ -142,10 +142,9 @@ private theorem row4_4 (w : Win 60 a G T) (hl : 7 ≤ a) (hr : a ≤ 23/3) :
   have h6 : G (23 - 2 * a) + G 23 ≤ G (46 - 2 * a) - G (4 * a) + G a + G (3 * a) := by anch w 1 3
   have h7 : 3 * (G (46 - 2 * a) - G (60 - 4 * a)) ≤
       G (138 - 6 * a) - G (180 - 12 * a) := by dil w 3 0
-  linarith [h1, h2, h3, h4, h5, h6, h7, lo w (23 - 3 * a) (by linarith),
-    lo w (14 - a) (by linarith), lo w a (by linarith), rf w (60 - 4 * a) (4 * a) (by ring),
-    rf w (46 - 2 * a) (14 + 2 * a) (by ring), rf w 37 23 (by ring),
-    rf w (46 - a) (14 + a) (by ring), rf w (37 + a) (23 - a) (by ring),
+  linarith [lo w (23 - 3 * a) (by linarith), lo w (14 - a) (by linarith), lo w a (by linarith),
+    rf w (60 - 4 * a) (4 * a) (by ring), rf w (46 - 2 * a) (14 + 2 * a) (by ring),
+    rf w 37 23 (by ring), rf w (46 - a) (14 + a) (by ring), rf w (37 + a) (23 - a) (by ring),
     rf w (180 - 12 * a) (12 * a - 120) (by ring), lo w (12 * a - 120) (by linarith),
     rf w (138 - 6 * a) (6 * a - 78) (by ring), lo w (6 * a - 78) (by linarith)]
 
@@ -156,7 +155,7 @@ theorem back_three_4 : Row 60 23 20 5 3 := by
   · exact row4_1 w (by linarith) h1
   rcases le_total a (20/3) with h2 | h2
   · exact row4_2 w h1 h2
-  rcases le_total a (7) with h3 | h3
+  rcases le_total a 7 with h3 | h3
   · exact row4_3 w h2 h3
   exact row4_4 w h3 (by linarith)
 
@@ -186,15 +185,14 @@ private theorem row5_1 (w : Win 420 a G T) (hl : 177/4 ≤ a) (hr : a ≤ 49) :
   have h12 : 2 * (G 243 - G (420 - 4 * a)) ≤ G 486 - G (840 - 8 * a) := by dil w 2 0
   have h13 : 3 * (G (177 + 3 * a) - G (66 + 5 * a)) ≤
       G (531 + 9 * a) - G (198 + 15 * a) := by dil w 3 0
-  linarith [h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, lo w (66 - a) (by linarith),
-    lo w (177 - 3 * a) (by linarith), lo w a (by linarith),
+  linarith [lo w (66 - a) (by linarith), lo w (177 - 3 * a) (by linarith), lo w a (by linarith),
     rf w (354 - 3 * a) (66 + 3 * a) (by ring), rf w (177 + a) (243 - a) (by ring),
     rf w (420 - 4 * a) (4 * a) (by ring), rf w 243 177 (by ring),
     rf w (354 - 2 * a) (66 + 2 * a) (by ring), rf w (177 + 2 * a) (243 - 2 * a) (by ring),
     rf w (420 - 3 * a) (3 * a) (by ring), rf w (243 + a) (177 - a) (by ring),
     rf w (66 + 5 * a) (354 - 5 * a) (by ring), rf w (177 + 3 * a) (243 - 3 * a) (by ring),
     rf w (840 - 8 * a) (8 * a - 420) (by ring), lo w (8 * a - 420) (by linarith),
-    rf w 486 ((-66)) (by ring), lo w ((-66)) (by linarith),
+    rf w 486 (-66) (by ring), lo w (-66) (by linarith),
     rf w (198 + 15 * a) (222 - 15 * a) (by ring), lo w (222 - 15 * a) (by linarith),
     rf w (531 + 9 * a) (-111 - 9 * a) (by ring), lo w (-111 - 9 * a) (by linarith)]
 
@@ -211,107 +209,111 @@ private theorem row5_2 (w : Win 420 a G T) (hl : 49 ≤ a) (hr : a ≤ 51) :
   have h5 : G (243 - 2 * a) - G (243 - 3 * a) + (G (243 - 2 * a) - G (243 - 3 * a)) ≤
       G (486 - 4 * a) - G (486 - 5 * a) := by win w 1
   have h6 : 3 * (G 243 - G (486 - 5 * a)) ≤ G 729 - G (1458 - 15 * a) := by dil w 3 0
-  linarith [h1, h2, h3, h4, h5, h6, lo w (2 * a - 66) (by linarith),
-    lo w (243 - 4 * a) (by linarith), rf w (177 + a) (243 - a) (by ring),
-    rf w (486 - 5 * a) (5 * a - 66) (by ring), rf w 243 177 (by ring),
-    rf w (177 + 2 * a) (243 - 2 * a) (by ring), rf w (486 - 4 * a) (4 * a - 66) (by ring),
-    rf w (1458 - 15 * a) (15 * a - 1038) (by ring), lo w (15 * a - 1038) (by linarith),
-    rf w 729 ((-309)) (by ring), lo w ((-309)) (by linarith)]
+  linarith [lo w (2 * a - 66) (by linarith), lo w (243 - 4 * a) (by linarith),
+    rf w (177 + a) (243 - a) (by ring), rf w (486 - 5 * a) (5 * a - 66) (by ring),
+    rf w 243 177 (by ring), rf w (177 + 2 * a) (243 - 2 * a) (by ring),
+    rf w (486 - 4 * a) (4 * a - 66) (by ring), rf w (1458 - 15 * a) (15 * a - 1038) (by ring),
+    lo w (15 * a - 1038) (by linarith), rf w 729 (-309) (by ring), lo w (-309) (by linarith)]
 
-private theorem row5_3 (w : Win 420 a G T) (hl : 51 ≤ a) (hr : a ≤ 207/4) :
+private theorem row5_3 (w : Win 420 a G T) (hl : 51 ≤ a) (hr : a ≤ 105/2) :
     G 177 ≤ 42 := by
-  have h1 : G (3 * a - 66) - G (2 * a - 66) + (G (243 - 2 * a) - G (243 - 3 * a)) ≤
-      G (177 + a) - G 177 := by win w 1
+  have h1 : G (243 - 3 * a) - G (243 - 4 * a) + (G (243 - 2 * a) - G (243 - 3 * a)) ≤
+      G (486 - 5 * a) - G (486 - 6 * a) := by win w 1
   have h2 : G (243 - 3 * a) - G (243 - 4 * a) + (G (4 * a - 66) - G (3 * a - 66)) ≤
       G (177 + a) - G 177 := by win w 1
-  have h3 : G (243 - 3 * a) - G (243 - 4 * a) + (G (243 - 2 * a) - G (243 - 3 * a)) ≤
-      G (486 - 5 * a) - G (486 - 6 * a) := by win w 1
-  have h4 : G (243 - 3 * a) - G (243 - 4 * a) + (G (5 * a - 66) - G (4 * a - 66)) ≤
-      G (177 + 2 * a) - G (177 + a) := by win w 1
-  have h5 : G (4 * a - 66) - G (3 * a - 66) + (G (243 - 2 * a) - G (243 - 3 * a)) ≤
-      G (177 + 2 * a) - G (177 + a) := by win w 1
-  have h6 : G (2 * a - 66) - G ((-66)) + (G 243 - G (243 - 2 * a)) ≤
-      G (177 + 2 * a) - G 177 := by win w 2
-  have h7 : 3 * (G 180 - G (486 - 6 * a)) ≤ G 540 - G (1458 - 18 * a) := by dil w 3 0
-  have h8 : 3 * (G 243 - G 240) ≤ G 729 - G 720 := by dil w 3 0
-  linarith [h1, h2, h3, h4, h5, h6, h7, h8, lo w ((-66)) (by linarith),
-    lo w (2 * a - 66) (by linarith), lo w (243 - 4 * a) (by linarith),
-    rf w (177 + a) (243 - a) (by ring), rf w (486 - 5 * a) (5 * a - 66) (by ring),
-    rf w 240 180 (by ring), rf w 243 177 (by ring), rf w (177 + 2 * a) (243 - 2 * a) (by ring),
-    rf w (1458 - 18 * a) (18 * a - 1038) (by ring), lo w (18 * a - 1038) (by linarith),
-    rf w 540 ((-120)) (by ring), lo w ((-120)) (by linarith), rf w 720 ((-300)) (by ring),
-    lo w ((-300)) (by linarith), rf w 729 ((-309)) (by ring), lo w ((-309)) (by linarith)]
-
-private theorem row5_4 (w : Win 420 a G T) (hl : 207/4 ≤ a) (hr : a ≤ 105/2) :
-    G 177 ≤ 42 := by
-  have h1 : G (243 - 3 * a) - G (243 - 4 * a) + (G (4 * a - 66) - G (3 * a - 66)) ≤
-      G (177 + a) - G 177 := by win w 1
-  have h2 : G (243 - 3 * a) - G (243 - 4 * a) + (G (243 - a) - G (243 - 2 * a)) ≤
+  have h3 : G (243 - 3 * a) - G (243 - 4 * a) + (G (243 - a) - G (243 - 2 * a)) ≤
       G (486 - 4 * a) - G (486 - 5 * a) := by win w 1
-  have h3 : G (3 * a - 66) - G (2 * a - 66) + (G (243 - 2 * a) - G (243 - 3 * a)) ≤
+  have h4 : G (3 * a - 66) - G (2 * a - 66) + (G (243 - 2 * a) - G (243 - 3 * a)) ≤
       G (177 + a) - G 177 := by win w 1
-  have h4 : G (243 - 2 * a) - G (243 - 3 * a) + (G (243 - 2 * a) - G (243 - 3 * a)) ≤
-      G (486 - 4 * a) - G (486 - 5 * a) := by win w 1
   have h5 : G (243 - 2 * a) - G (243 - 3 * a) + (G (4 * a - 66) - G (3 * a - 66)) ≤
       G (177 + 2 * a) - G (177 + a) := by win w 1
-  have h6 : G (2 * a - 66) - G ((-66)) + (G 243 - G (243 - 2 * a)) ≤
+  have h6 : G (2 * a - 66) - G (-66) + (G 243 - G (243 - 2 * a)) ≤
       G (177 + 2 * a) - G 177 := by win w 2
-  have h7 : 3 * (G (177 + a) - G (486 - 5 * a)) ≤
-      G (531 + 3 * a) - G (1458 - 15 * a) := by dil w 3 0
-  linarith [h1, h2, h3, h4, h5, h6, h7, lo w ((-66)) (by linarith),
-    lo w (243 - 4 * a) (by linarith), lo w (2 * a - 66) (by linarith),
-    rf w (486 - 5 * a) (5 * a - 66) (by ring), rf w (177 + a) (243 - a) (by ring),
-    rf w 243 177 (by ring), rf w (486 - 4 * a) (4 * a - 66) (by ring),
-    rf w (177 + 2 * a) (243 - 2 * a) (by ring), rf w (1458 - 15 * a) (15 * a - 1038) (by ring),
-    lo w (15 * a - 1038) (by linarith), rf w (531 + 3 * a) (-111 - 3 * a) (by ring),
-    lo w (-111 - 3 * a) (by linarith)]
+  have h7 : 3 * (G 177 - G (276 - 2 * a)) ≤ G 531 - G (828 - 6 * a) := by dil w 3 0
+  have h8 : 3 * (G (144 + 2 * a) - G (6 * a - 66)) ≤
+      G (432 + 6 * a) - G (18 * a - 198) := by dil w 3 0
+  linarith [lo w (-66) (by linarith), lo w (243 - 4 * a) (by linarith),
+    lo w (2 * a - 66) (by linarith), rf w (486 - 5 * a) (5 * a - 66) (by ring),
+    rf w (177 + a) (243 - a) (by ring), rf w 243 177 (by ring),
+    rf w (6 * a - 66) (486 - 6 * a) (by ring), rf w (144 + 2 * a) (276 - 2 * a) (by ring),
+    rf w (486 - 4 * a) (4 * a - 66) (by ring), rf w (177 + 2 * a) (243 - 2 * a) (by ring),
+    rf w (828 - 6 * a) (6 * a - 408) (by ring), lo w (6 * a - 408) (by linarith),
+    rf w 531 (-111) (by ring), lo w (-111) (by linarith),
+    rf w (18 * a - 198) (618 - 18 * a) (by ring), lo w (618 - 18 * a) (by linarith),
+    rf w (432 + 6 * a) (-12 - 6 * a) (by ring), lo w (-12 - 6 * a) (by linarith)]
 
-private theorem row5_5 (w : Win 420 a G T) (hl : 53 ≤ a) (hr : a ≤ 54) :
+set_option maxHeartbeats 1000000 in
+private theorem row5_4 (w : Win 420 a G T) (hl : 105/2 ≤ a) (hr : a ≤ 54) :
     G 177 ≤ 42 := by
-  have h1 : G (177 - 2 * a) - G (177 - 3 * a) + (G (243 - a) - G (243 - 2 * a)) ≤
-      G (420 - 3 * a) - G (420 - 4 * a) := by win w 1
-  have h2 : G (243 - 3 * a) - G (243 - 4 * a) + (G (4 * a - 66) - G (3 * a - 66)) ≤
+  have h1 : G (177 - 2 * a) - G (177 - 3 * a) + (G (3 * a) - G (2 * a)) ≤
       G (177 + a) - G 177 := by win w 1
-  have h3 : G (3 * a - 66) - G (2 * a - 66) + (G (243 - a) - G (243 - 2 * a)) ≤
-      G (177 + 2 * a) - G (177 + a) := by win w 1
-  have h4 : G (2 * a) - G a + (G (177 - a) - G (177 - 2 * a)) ≤ G (177 + a) - G 177 := by win w 1
-  have h5 : G (66 + a) - G 66 + (G 177 - G (177 - a)) ≤ G (243 + a) - G 243 := by win w 1
-  have h6 : G (177 - a) - G (177 - 2 * a) + (G (3 * a) - G (2 * a)) ≤
-      G (177 + 2 * a) - G (177 + a) := by win w 1
-  have h7 : G (177 - a) - G (177 - 2 * a) + (G (66 + 2 * a) - G (66 + a)) ≤
-      G (243 + a) - G 243 := by win w 1
-  have h8 : G (243 - 2 * a) - G (243 - 3 * a) + (G (243 - 2 * a) - G (243 - 3 * a)) ≤
+  have h2 : G (243 - 3 * a) - G (243 - 4 * a) + (G (243 - 2 * a) - G (243 - 3 * a)) ≤
+      G (486 - 5 * a) - G (486 - 6 * a) := by win w 1
+  have h3 : G (243 - 3 * a) - G (243 - 4 * a) + (G (4 * a - 66) - G (3 * a - 66)) ≤
+      G (177 + a) - G 177 := by win w 1
+  have h4 : G (243 - 3 * a) - G (243 - 4 * a) + (G (243 - a) - G (243 - 2 * a)) ≤
       G (486 - 4 * a) - G (486 - 5 * a) := by win w 1
-  have h9 : G (177 - 2 * a) + G (243 - 3 * a) ≤
+  have h5 : G (3 * a - 66) - G (2 * a - 66) + (G (243 - 2 * a) - G (243 - 3 * a)) ≤
+      G (177 + a) - G 177 := by win w 1
+  have h6 : G (3 * a - 66) - G (2 * a - 66) + (G (243 - a) - G (243 - 2 * a)) ≤
+      G (177 + 2 * a) - G (177 + a) := by win w 1
+  have h7 : G (2 * a) - G a + (G (177 - a) - G (177 - 2 * a)) ≤ G (177 + a) - G 177 := by win w 1
+  have h8 : G (66 + a) - G 66 + (G 177 - G (177 - a)) ≤ G (243 + a) - G 243 := by win w 1
+  have h9 : G (177 - a) - G (177 - 2 * a) + (G (3 * a) - G (2 * a)) ≤
+      G (177 + 2 * a) - G (177 + a) := by win w 1
+  have h10 : G (243 - 2 * a) - G (243 - 3 * a) + (G (4 * a - 66) - G (3 * a - 66)) ≤
+      G (177 + 2 * a) - G (177 + a) := by win w 1
+  have h11 : G (177 - 2 * a) + G (243 - 3 * a) ≤
       G (420 - 5 * a) - G (2 * a) + G a + G a := by anch w 1 1
-  have h10 : G (177 - 2 * a) + G (243 - 2 * a) ≤
+  have h12 : G (177 - 2 * a) + G (243 - 2 * a) ≤
       G (420 - 4 * a) - G (3 * a) + G a + G (2 * a) := by anch w 1 2
-  have h11 : G 60 + G 177 ≤ G 237 - G (4 * a) + G a + G (3 * a) := by anch w 1 3
-  have h12 : G (177 - 2 * a) + G 243 ≤
+  have h13 : G 60 + G 177 ≤ G 237 - G (4 * a) + G a + G (3 * a) := by anch w 1 3
+  have h14 : G 54 + G 222 ≤ G 276 - G (5 * a) + G a + G (4 * a) := by anch w 1 4
+  have h15 : G 66 + G (354 - 2 * a) ≤ G (420 - 2 * a) - G (5 * a) + G a + G (4 * a) := by anch w 1 4
+  have h16 : G (177 - 2 * a) + G 243 ≤
       G (420 - 2 * a) - G (5 * a) + G a + G (4 * a) := by anch w 1 4
-  have h13 : 2 * (G (177 - a) - G 120) ≤ G (354 - 2 * a) - G 240 := by dil w 2 0
-  have h14 : 2 * (G 183 - G 180) ≤ G 366 - G 360 := by dil w 2 0
-  have h15 : 3 * (G 54 - G a) ≤ G (162 + 4 * a) - G (7 * a) := by dil w 3 4
-  have h16 : 3 * (G 66 - G 60) ≤ G 198 - G 180 := by dil w 3 0
-  have h17 : 3 * (G 120 - G (66 + a)) ≤ G (360 + a) - G (198 + 4 * a) := by dil w 3 1
-  have h18 : 3 * (G 222 - G (486 - 5 * a)) ≤ G 666 - G (1458 - 15 * a) := by dil w 3 0
-  linarith [h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18,
-    lo w (177 - 3 * a) (by linarith), lo w (243 - 4 * a) (by linarith),
+  have h17 : G (66 + 2 * a) + G (66 + 2 * a) ≤
+      G (132 + 4 * a) - G (6 * a) + G (3 * a) + G (3 * a) := by anch w 3 3
+  have h18 : 2 * (G (183 - 2 * a) - G 60) ≤ G (366 - 4 * a) - G 120 := by dil w 2 0
+  have h19 : 2 * (G (177 - a) - G (66 + a)) ≤ G (354 - 2 * a) - G (132 + 2 * a) := by dil w 2 0
+  have h20 : 2 * (G (177 - a) - G 120) ≤ G (354 - 2 * a) - G 240 := by dil w 2 0
+  have h21 : 2 * (G 183 - G 180) ≤ G 366 - G 360 := by dil w 2 0
+  have h22 : 3 * (G 66 - G 60) ≤ G 198 - G 180 := by dil w 3 0
+  have h23 : 3 * (G (66 + 2 * a) - G (486 - 6 * a)) ≤
+      G (198 + 6 * a) - G (1458 - 18 * a) := by dil w 3 0
+  have h24 : 3 * (G 183 - G (288 - 2 * a)) ≤ G 549 - G (864 - 6 * a) := by dil w 3 0
+  have h25 : 3 * (G 222 - G (4 * a)) ≤ G 666 - G (12 * a) := by dil w 3 0
+  have h26 : 3 * (G (54 + 4 * a) - G (5 * a)) ≤ G (162 + 12 * a) - G (15 * a) := by dil w 3 0
+  have h27 : 3 * (G 276 - G (486 - 4 * a)) ≤ G 828 - G (1458 - 12 * a) := by dil w 3 0
+  have h28 : 3 * (G (486 - 3 * a) - G (6 * a)) ≤ G (1458 - 9 * a) - G (18 * a) := by dil w 3 0
+  have h29 : 3 * (G (132 + 4 * a) - G (237 + 2 * a)) ≤
+      G (396 + 12 * a) - G (711 + 6 * a) := by dil w 3 0
+  linarith [lo w (177 - 3 * a) (by linarith), lo w (243 - 4 * a) (by linarith),
     lo w (2 * a - 66) (by linarith), lo w a (by linarith), rf w (4 * a) (420 - 4 * a) (by ring),
     rf w (486 - 5 * a) (5 * a - 66) (by ring), rf w 222 198 (by ring),
-    rf w (177 + a) (243 - a) (by ring), rf w 237 183 (by ring), rf w 240 180 (by ring),
-    rf w 243 177 (by ring), rf w (354 - 2 * a) (66 + 2 * a) (by ring),
-    rf w (420 - 3 * a) (3 * a) (by ring), rf w (5 * a) (420 - 5 * a) (by ring),
-    rf w (486 - 4 * a) (4 * a - 66) (by ring), rf w (177 + 2 * a) (243 - 2 * a) (by ring),
+    rf w (177 + a) (243 - a) (by ring), rf w 237 183 (by ring),
+    rf w (132 + 2 * a) (288 - 2 * a) (by ring), rf w 240 180 (by ring), rf w 243 177 (by ring),
+    rf w (354 - 2 * a) (66 + 2 * a) (by ring), rf w (5 * a) (420 - 5 * a) (by ring),
+    rf w (54 + 4 * a) (366 - 4 * a) (by ring), rf w (486 - 4 * a) (4 * a - 66) (by ring),
+    rf w 276 144 (by ring), rf w (177 + 2 * a) (243 - 2 * a) (by ring),
     rf w (243 + a) (177 - a) (by ring), rf w (420 - 2 * a) (2 * a) (by ring),
-    rf w 360 60 (by ring), rf w 366 54 (by ring), rf w (7 * a) (420 - 7 * a) (by ring),
-    lo w (420 - 7 * a) (by linarith), rf w (162 + 4 * a) (258 - 4 * a) (by ring),
-    lo w (258 - 4 * a) (by linarith), rf w (198 + 4 * a) (222 - 4 * a) (by ring),
-    lo w (222 - 4 * a) (by linarith), rf w (360 + a) (60 - a) (by ring),
-    lo w (60 - a) (by linarith), rf w (1458 - 15 * a) (15 * a - 1038) (by ring),
-    lo w (15 * a - 1038) (by linarith), rf w 666 ((-246)) (by ring), lo w ((-246)) (by linarith)]
+    rf w (6 * a) (420 - 6 * a) (by ring), rf w (486 - 3 * a) (3 * a - 66) (by ring),
+    rf w (237 + 2 * a) (183 - 2 * a) (by ring), rf w (132 + 4 * a) (288 - 4 * a) (by ring),
+    rf w 360 60 (by ring), rf w 366 54 (by ring), rf w (1458 - 18 * a) (18 * a - 1038) (by ring),
+    lo w (18 * a - 1038) (by linarith), rf w (198 + 6 * a) (222 - 6 * a) (by ring),
+    lo w (222 - 6 * a) (by linarith), rf w (864 - 6 * a) (6 * a - 444) (by ring),
+    lo w (6 * a - 444) (by linarith), rf w 549 (-129) (by ring), lo w (-129) (by linarith),
+    rf w (12 * a) (420 - 12 * a) (by ring), lo w (420 - 12 * a) (by linarith),
+    rf w 666 (-246) (by ring), lo w (-246) (by linarith), rf w (15 * a) (420 - 15 * a) (by ring),
+    lo w (420 - 15 * a) (by linarith), rf w (162 + 12 * a) (258 - 12 * a) (by ring),
+    lo w (258 - 12 * a) (by linarith), rf w (1458 - 12 * a) (12 * a - 1038) (by ring),
+    lo w (12 * a - 1038) (by linarith), rf w 828 (-408) (by ring), lo w (-408) (by linarith),
+    rf w (18 * a) (420 - 18 * a) (by ring), lo w (420 - 18 * a) (by linarith),
+    rf w (1458 - 9 * a) (9 * a - 1038) (by ring), lo w (9 * a - 1038) (by linarith),
+    rf w (711 + 6 * a) (-291 - 6 * a) (by ring), lo w (-291 - 6 * a) (by linarith),
+    rf w (396 + 12 * a) (24 - 12 * a) (by ring), lo w (24 - 12 * a) (by linarith)]
 
-private theorem row5_6 (w : Win 420 a G T) (hl : 54 ≤ a) (hr : a ≤ 59) :
+private theorem row5_5 (w : Win 420 a G T) (hl : 54 ≤ a) (hr : a ≤ 59) :
     G 177 ≤ 42 := by
   have h1 : G (177 - 2 * a) - G (177 - 3 * a) + (G (3 * a) - G (2 * a)) ≤
       G (177 + a) - G 177 := by win w 1
@@ -327,8 +329,8 @@ private theorem row5_6 (w : Win 420 a G T) (hl : 54 ≤ a) (hr : a ≤ 59) :
   have h8 : G (177 - a) + G (243 - 2 * a) ≤
       G (420 - 3 * a) - G (4 * a) + G (2 * a) + G (2 * a) := by anch w 2 2
   have h9 : 2 * (G 177 - G (3 * a)) ≤ G (354 + a) - G (7 * a) := by dil w 2 1
-  linarith [h1, h2, h3, h4, h5, h6, h7, h8, h9, lo w (177 - 3 * a) (by linarith),
-    lo w a (by linarith), rf w (4 * a) (420 - 4 * a) (by ring), rf w (177 + a) (243 - a) (by ring),
+  linarith [lo w (177 - 3 * a) (by linarith), lo w a (by linarith),
+    rf w (4 * a) (420 - 4 * a) (by ring), rf w (177 + a) (243 - a) (by ring),
     rf w 243 177 (by ring), rf w (420 - 3 * a) (3 * a) (by ring),
     rf w (5 * a) (420 - 5 * a) (by ring), rf w (177 + 2 * a) (243 - 2 * a) (by ring),
     rf w (243 + a) (177 - a) (by ring), rf w (420 - 2 * a) (2 * a) (by ring),
@@ -338,17 +340,15 @@ private theorem row5_6 (w : Win 420 a G T) (hl : 54 ≤ a) (hr : a ≤ 59) :
 private theorem back_three_5_420 : Row 420 177 168 42 3 := by
   intro a G T w _ _ hN hN'
   push_cast at hN hN'
-  rcases le_total a (49) with h1 | h1
+  rcases le_total a 49 with h1 | h1
   · exact row5_1 w (by linarith) h1
-  rcases le_total a (51) with h2 | h2
+  rcases le_total a 51 with h2 | h2
   · exact row5_2 w h1 h2
-  rcases le_total a (207/4) with h3 | h3
+  rcases le_total a (105/2) with h3 | h3
   · exact row5_3 w h2 h3
-  rcases le_total a (105/2) with h4 | h4
+  rcases le_total a 54 with h4 | h4
   · exact row5_4 w h3 h4
-  rcases le_total a (54) with h5 | h5
-  · exact row5_5 w h4 h5
-  exact row5_6 w h5 (by linarith)
+  exact row5_5 w h4 (by linarith)
 
 theorem back_three_5 : Row 140 59 56 14 3 := by
   refine Row.scale (c := 3) (by norm_num) ?_
