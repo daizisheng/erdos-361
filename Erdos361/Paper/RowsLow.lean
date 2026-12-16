@@ -56,9 +56,9 @@ theorem rows_of_failure {G H : Type} [AddCommGroup G] [Fintype G] [AddCommGroup 
   beta_le := row_beta_le hp hM hd hgen
   beta_add := row_beta_add hp hM hd
   beta_reflect := row_beta_reflect hp hM hd hd2
-  center := row_center hp hM hd hd2
-  center' := row_center' hp hM hd hd2
-  center_self := row_center_self hp hM hd hd2
+  center := row_center hp hM hd
+  center' := row_center' hp hM hd
+  center_self := row_center_self hp hM hd
 
 theorem rowsOfFailure : RowsOfFailure :=
   fun _ _ _ _ _ _ _ hπ hp _ _ _ hd hd2 henv hst hq _ hM hJ hfail hgen =>
@@ -75,5 +75,3 @@ theorem lowRowsOfFailure : LowRowsOfFailure := by
 
 end Erdos361.Paper
 end
-
-#print axioms Erdos361.Paper.lowRowsOfFailure
