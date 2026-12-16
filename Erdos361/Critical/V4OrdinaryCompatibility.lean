@@ -2,7 +2,7 @@
 import Erdos361.Layered.Interface.ScalarCandidates
 import Erdos361.Layered.Interface.Mass
 import Erdos361.Model.Final.Models
-import Erdos361.Layered.Interface.CapacityInterfaces
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Group.Units.Equiv
 

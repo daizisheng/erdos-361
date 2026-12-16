@@ -1,4 +1,5 @@
-import Erdos361.W0.WindowEstimates
+import Erdos361.W0.CarrierAlgebra
+import Erdos361.W0.PeriodKneser
 
 /-! Stronger cutoff exclusion used by the single-band argument.
 The strict cutoff 1+s is essential: equality is not asserted. -/
@@ -7,7 +8,7 @@ open MeasureTheory Set
 namespace Erdos361.W0ExtendedWindow
 open Erdos361.W0RootOrbit Erdos361.W0CarrierAlgebra Erdos361.W0AnchorProjection
 open Erdos361.W0Contract Erdos361.W0Completion Erdos361.W0Foundations
-open Erdos361.W0RootWindows Erdos361.W0WindowEstimates
+open Erdos361.W0RootWindows
 variable {Q : Type*} [Fintype Q] [AddCommGroup Q] {Ω : Q → Set ℝ}
 
 theorem prefix_target_not_mem_extended (hΩ : Admissible Ω)
@@ -72,88 +73,5 @@ theorem window_sum_extended (hΩ : Admissible Ω)
     windowCarrier_mass hΩ hs0 σ n rfl y,
     windowCarrier_mass hΩ hs0 σ n rfl (x+y),← mul_add] at hk
   exact (mul_le_mul_iff_right₀ (mul_pos hnr (card_pos' (Q := Q)))).mp hk
-
-
-/-- Integer window iteration remains valid up to the strict extended cutoff. -/
-theorem window_iterated_extended (hΩ : Admissible Ω)
-    (hz : ∀ g : Q, (0:ℝ)∈Ω g → g=0) {a : ℝ} {σ : Q}
-    (ha : 0<a) (hroot : a∈Ω σ) {t : ℝ} (ht : 0≤t) (n : ℕ)
-    (hnt : n*t<1+a) : n*normalizedWindow Ω a t≤normalizedWindow Ω a (n*t) := by
-  induction n with
-  | zero => simpa using window_nonneg (Ω := Ω) ha 0
-  | succ n ih =>
-    have hn : (n:ℝ)*t<1+a := by
-      simp only [Nat.cast_add,Nat.cast_one] at hnt
-      nlinarith
-    have hs := window_sum_extended hΩ hz ha hroot
-      (mul_nonneg (Nat.cast_nonneg n) ht) ht
-      (by simpa only [Nat.cast_add,Nat.cast_one,add_mul,one_mul] using hnt)
-    have hs' : normalizedWindow Ω a (n*t)+normalizedWindow Ω a t≤
-        normalizedWindow Ω a (n*t+t) := by
-      unfold normalizedWindow
-      rw [← add_div]
-      exact div_le_div_of_nonneg_right hs ha.le
-    have hi := ih hn
-    simp only [Nat.cast_add,Nat.cast_one,add_mul,one_mul]
-    linarith
-
-/-- A prefix fitting in a single minimum-width strip has mass at most a/n. -/
-theorem single_strip_prefix_strict (hΩ : Admissible Ω)
-    (hz : ∀ g : Q, (0:ℝ)∈Ω g → g=0) {a b : ℝ} {σ : Q}
-    (ha : 0<a) (hroot : a∈Ω σ) (ha2 : a≤1/2)
-    (hmin : ∀ g t,t∈Ω g → 0<t → a≤t)
-    (hb : 0≤b) (hba : b≤2*a) (n : ℕ) (hn : 0<n) (hnb : n*b<1+a) :
-    prefixMass (completed Ω) b≤a/(n:ℝ) := by
-  have hm := (window_iterated_extended hΩ hz ha hroot hb n hnb).trans (window_le_one ha (n*b))
-  have hz0 := mass_at_minimum hΩ ha2 hmin
-  have hzero : prefixMass (completed Ω) (b-a)=0 := by
-    apply le_antisymm _ (prefixMass_nonneg _ _)
-    exact (prefixMass_mono _ (by linarith : b-a≤a)).trans_eq hz0
-  unfold normalizedWindow at hm
-  rw [hzero,sub_zero] at hm
-  have hnreal : (0:ℝ)<n := by exact_mod_cast hn
-  rw [le_div_iff₀ hnreal]
-  have hp := (div_le_iff₀ ha).mp (show n*prefixMass (completed Ω) b/a≤1 by simpa [mul_div_assoc] using hm)
-  nlinarith
-
-/-- Continuity supplies the non-strict boundary n*b=1+a; it does not assert
-that the projected target is absent at that boundary. -/
-theorem single_strip_prefix (hΩ : Admissible Ω)
-    (hz : ∀ g : Q, (0:ℝ)∈Ω g → g=0) {a b : ℝ} {σ : Q}
-    (ha : 0<a) (hroot : a∈Ω σ) (ha2 : a≤1/2)
-    (hmin : ∀ g t,t∈Ω g → 0<t → a≤t)
-    (hb : 0≤b) (hba : b≤2*a) (n : ℕ) (hn : 0<n) (hnb : n*b≤1+a) :
-    prefixMass (completed Ω) b≤a/(n:ℝ) := by
-  apply le_of_forall_pos_le_add
-  intro ε hε
-  by_cases hbε : b≤ε
-  · have hm := prefixMass_le (completed Ω) hb
-    have hp : 0≤a/(n:ℝ) := by positivity
-    linarith
-  · have hb' : 0≤b-ε := by linarith
-    have hnreal : (0:ℝ)<n := by exact_mod_cast hn
-    have hp := single_strip_prefix_strict hΩ hz ha hroot ha2 hmin hb'
-      (by linarith : b-ε≤2*a) n hn (by nlinarith)
-    have hl := prefixMass_lipschitz (completed Ω) (d₁ := b-ε) (d₂ := b) (by linarith)
-    linarith
-
-/-- The first single-band estimate, uniform in every finite abelian label group. -/
-theorem single_band_max_bound (hΩ : Admissible Ω)
-    (hz : ∀ g : Q, (0:ℝ)∈Ω g → g=0) {a d : ℝ} {σ : Q}
-    (ha : 0<a) (hroot : a∈Ω σ) (ha2 : a≤1/2)
-    (hmin : ∀ g t,t∈Ω g → 0<t → a≤t)
-    (hd : 0≤d) (hd2 : d≤1/2) (hda : d≤2*a) (n : ℕ) (hn : 0<n) :
-    prefixMass Ω d≤max (a/(n:ℝ)) (d-1/(n:ℝ)) := by
-  have hnr : (0:ℝ)<n := by exact_mod_cast hn
-  rw [← completed_mass hΩ hd2]
-  by_cases hdcut : d≤(1+a)/(n:ℝ)
-  · exact (single_strip_prefix hΩ hz ha hroot ha2 hmin hd hda n hn
-      (by have hh := (le_div_iff₀ hnr).mp hdcut; nlinarith)).trans (le_max_left _ _)
-  · have hb : (1+a)/(n:ℝ)≤d := le_of_not_ge hdcut
-    have hp := single_strip_prefix hΩ hz ha hroot ha2 hmin (by positivity)
-      (hb.trans hda) n hn (by field_simp; nlinarith)
-    have hl := prefixMass_lipschitz (completed Ω) hb
-    have he : a/(n:ℝ)+(d-(1+a)/(n:ℝ))=d-1/(n:ℝ) := by ring
-    exact (show prefixMass (completed Ω) d≤d-1/(n:ℝ) by linarith).trans (le_max_right _ _)
 
 end Erdos361.W0ExtendedWindow

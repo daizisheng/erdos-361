@@ -1,5 +1,5 @@
 
-import Erdos361.Layered.Interface.Contract
+import Erdos361.Model.Final.Models
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.Topology.MetricSpace.Lipschitz

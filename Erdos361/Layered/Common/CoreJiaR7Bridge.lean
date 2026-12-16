@@ -17,7 +17,7 @@ import Mathlib.Tactic.NormNum.Prime
 import Mathlib.Data.Nat.GCD.Basic
 import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Order.Monotone
-import Erdos361.Layered.Interface.Contract
+import Erdos361.Model.Final.Models
 -- cj_merge: transitive imports that the original version of a replaced module brought
 
 /-!

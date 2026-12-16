@@ -1,9 +1,8 @@
 import Erdos361.Layered.Common.MixedGrowth
 import Erdos361.Layered.Common.DenseConductor
-import Erdos361.Layered.Interface.Contract
+import Erdos361.Model.Final.Models
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Algebra.Group.Subgroup.Ker
-import Erdos361.Model.Final.Models
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.Tactic
