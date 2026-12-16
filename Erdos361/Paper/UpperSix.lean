@@ -1,7 +1,7 @@
 import Erdos361.Paper.UpperCoprime
 
 /-!
-# §9: the relative bound in the upper window (`lem:up-relative6`)
+# §9: the relative bound in the upper window (`prop:up-relative6`)
 
 For `ν ∈ 6G` and an admissible budget `B` on `1/3 ≤ d ≤ 1/2`,
 `R⁺_G(ν;d) ≤ max B (d/2 - 1/9)`: induction along subgroups of order 3, with `order_three` applied
@@ -61,7 +61,7 @@ theorem three_kernel {G H : Type} [AddCommGroup G] [Fintype G] [AddCommGroup H] 
   unfold L V at hex
   linarith
 
-/-- **Relative bound** (`lem:up-relative6`). -/
+/-- **Relative bound** (`prop:up-relative6`). -/
 theorem relSup_six (hS : ScalarRelative) (hU : UpperKernel) {d B : ℝ} (hd1 : 1 / 3 ≤ d)
     (hd2 : d ≤ 1 / 2) : ∀ (N : ℕ) (G : Type) [AddCommGroup G] [Fintype G], Fintype.card G = N →
       ∀ ν : G, InMul 6 ν → Pays ν d B → relSup ν d ≤ max B (d / 2 - 1 / 9) := by

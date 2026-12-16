@@ -1,16 +1,17 @@
 # Progress: Lean proof following the paper (E361_Unified)
 
-Updated 2026-12-17 00:59 (Beijing). **Finished.**
+Updated 2026-12-17 01:40 (Beijing). **Finished.**
 
 `Erdos361.Final.erdos361_unconditional` (`Erdos361/Main.lean`) is now proved through
 `Erdos361.Paper.erdos361_paper`, that is `erdos361_of_paper` with every input supplied. No hypothesis remains.
 `Erdos361/Model/Final/Statement.lean` is unchanged.
 
-- **Last full build:** 2026-12-17 00:47, from an empty build directory, successful (7701 jobs, 3 min 22 s;
+- **Last full build:** 2026-12-17 01:27, from an empty build directory, successful (7911 jobs, 2 min 32 s;
   the old route took about 8.5 min).
 - **Axioms:** 3 (`propext`, `Classical.choice`, `Quot.sound`). Before: the same 3 plus 722 from `native_decide`.
   The gate in `Axioms/Check.lean` now rejects everything else. `leanchecker`, run on
-  each of the 134 modules separately, reports no error (one run on all modules at once crashed with exit code 139).
+  each of the 129 modules separately, reports no error; the root file `Erdos361.lean` only imports `Main` and declares nothing.
+  (`leanchecker Erdos361` selects all modules at once and crashes with exit code 139, without reporting an error in a proof.)
 - **Open inputs:** none.
 
 ## Paper to Lean
@@ -24,7 +25,7 @@ Names are in `Erdos361.Paper` unless given in full. `proved-new`: written for th
 | `thm:main` | `Erdos361.Final.erdos361_unconditional`, `erdos361_paper`, `erdos361_of_paper` | proved-new |
 | `prop:basic-lower` (asymptotic form) | `Erdos361.Unified.candidateLowerBound` | proved-by-old |
 | `prop:dedup-refl` | `Erdos361.Unified.distinctSumBridge`, `reflectionBridge`, `largeCutoffBridge` | proved-by-old |
-| `prop:bridge`, `prop:reverse-rounding` (App. A) | `Erdos361.Closure.discreteModelBridge` | proved-by-old |
+| `prop:bridge` (App. A) | `Erdos361.Closure.discreteModelBridge` | proved-by-old |
 | `prop:S-formula` (upper half, at the corners) | `Window.Corners.le_envelope`, `Window.corners_envelope` | proved-new |
 | `lem:mixed-growth` | `CoreJia.MultiSourceGrowth.repeated_increment`, `mixed_repeated_increment` | proved-by-old |
 | `lem:deficit-bound` | `vacancy_phi` | proved-new |
@@ -49,7 +50,17 @@ Names are in `Erdos361.Paper` unless given in full. `proved-new`: written for th
 | `lem:up-R` | `row_center`, `row_center'`, `row_center_self` | proved-new |
 | `lem:up-short` | `upperCount_dense_small` | proved-new |
 | `prop:upper-large-prime` | `upperKernel` | proved-new |
-| `lem:up-order3`, `lem:up-relative6`, `lem:up-middle`, `thm:upper-window` | `Shortcut.W8UP.upper_window`, `upper_capacity`; `upperRelative_of_kernel`, `upperOrdinary_of_kernel` | proved-by-old (cyclic groups) |
+| `lem:up-checks` (d) | `upLow_of_env` (`B ≥ B₀`), `UpLow.c1` … `UpLow.c9` | proved-new |
+| `lem:up-checks` (e) | `envelope_upper_window` | proved-new |
+| `lem:up-fullfibre` | `Shortcut.W8UP.pair_le`, `Shortcut.W8UP.triple_le`, `UpLow.pi_lt` | proved-by-old |
+| `lem:up-coprime3` | `relSup_coprime_three`; order 2: `two_kernel`, the claim: `low_claim` | proved-new |
+| `lem:up-order3` | `order_three` | proved-new |
+| `prop:up-relative6` | `relSup_six`; one step: `three_kernel` | proved-new |
+| `lem:up-middle` | `upper_middle`; one triple: `Nested.triple_le`, grouping: `nested_layers` | proved-new |
+| `thm:upper-window` | `upperOrdinary_of_kernel`, `upperRelative_of_kernel`; `upperOrdinary`, `upperRelative` | proved-new |
+| `lem:abelian-elementary` (ii) | `exists_avoiding`, `exists_hom_neg_one` | proved-new |
+| `prop:model-lower` | `budget_le_ordinarySup` | proved-new |
+| `thm:abelian` | `ordinarySup_eq_budget` | proved-new |
 | `lem:sm-setup` | `rows_of_failure`, `lowRowsOfFailure` | proved-new |
 | `lem:sm-L` | `row_word` | proved-new |
 | `lem:sm-marked` | `marked_transfer`, `row_transfer` | proved-new |
@@ -64,9 +75,9 @@ Names are in `Erdos361.Paper` unless given in full. `proved-new`: written for th
 | `prop:lg-sparse-long` | `lowCount_long_sparse` | proved-new |
 | `cor:lg-done` | `lowKernelLarge` | proved-new |
 | `prop:fs-dense`, `prop:fs-sparse` | `lowCount_five_seven_dense`, `lowCount_five_seven_sparse`, `lowKernelFiveSeven` | proved-new |
-| `thm:small-cutoff` | `lowRelative_of_kernels` | proved-new (cyclic groups) |
+| `thm:small-cutoff` | `lowRelative_of_kernels`, `lowRelative` | proved-new |
 
-**Not formalized** (not needed for `thm:main`): `thm:abelian` beyond the upper bound for cyclic groups,
+**Not formalized** (not needed for the asymptotic formula of `thm:main`): `prop:reverse-rounding`,
 `cor:three-quarters`, `cor:period`, the uniform constants in `prop:basic-lower` and `prop:sharp-lower`,
 `lem:finite-selection`.
 
@@ -77,15 +88,18 @@ Names are in `Erdos361.Paper` unless given in full. `proved-new`: written for th
 - **Formula (2), `divisor_bound_top`.** It is proved for any hole time `T ≥ 0`; `row_pair` uses this generality.
 - **Phase estimate.** Instead of open strips and their finite sums, the Lean proof uses a closed additive source:
   points of `X_s` with phase at most `s a / k` for `s ≤ k`, together with `X_{k+1}`.
+- **Middle layer (`lem:up-middle`).** `X + X + X` has all lifts because `X + X ⊆ Y`, `X ⊆ E` and `E + Y` has all lifts;
+  the second application of Kneser's theorem in the paper is not needed. The bound for `β` applies the divisor bound to
+  the closed monoid `X₀ ∪ {(0,0)}`, without `lem:borel-approx`.
 - No gap was found in the paper. Reviews V38–V42 also report none.
 
 ## Size
 
 | | Before | After |
 |---|---|---|
-| Lean modules | 747 | 134 (plus the root `Erdos361.lean`) |
-| Lean lines | about 307,700 | 33,157 |
+| Lean modules | 747 | 129 (plus the root `Erdos361.lean`) |
+| Lean lines | about 307,700 | 31,668 |
 
-Relative to the published version, `Erdos361/`: 14,943 lines added (14,874 in `Paper/`), 289,512 removed.
+Relative to the published version, `Erdos361/`: 16,533 lines added (16,137 in `Paper/`), 292,591 removed.
 Removed: `Layered/{Window,Assembly,Exits,Below,Low,Reduction}`, most of `Layered/Upper`, `Critical` except one file,
 `PrimeFive`, the W0 corner certificates, and modules the theorem did not use. After each removal the full build passed.

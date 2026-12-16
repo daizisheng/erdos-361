@@ -72,7 +72,7 @@ lake exe cache get      # prebuilt Mathlib
 lake build              # builds both libraries; prints the axioms of the main theorem
 ```
 
-A cold build of the project (Mathlib cached, 128 cores) takes about 3.5 minutes of wall time.
+A cold build of the project (Mathlib cached, 128 cores) takes about 2.5 minutes of wall time.
 
 ## Trust
 
@@ -93,7 +93,7 @@ The proof follows the paper; `PAPER_PROGRESS.md` maps each result of the paper t
 | `Model/DiscreteBridge.lean` | The discrete–continuous bridge |
 | `W0/` | Measure and Kneser-type tools: finite and circle sumsets (`W0/Vendor/`, `PeriodKneser`), windows, central filling |
 | `Layered/Common/`, `Layered/Interface/` | Relative sources, layers of a prime kernel, growth of sumsets |
-| `Layered/Upper/` | The upper window `d ≥ 1/3`: induction on the group and kernels of order 2 and 3 |
+| `Layered/Upper/` | Reflections about the target, sums of fibres in 3-groups, and other tools for kernels of prime order |
 | `Critical/` | One compatibility lemma for masses |
 | `Axioms/` | Axiom-list check |
 
@@ -108,3 +108,10 @@ Erdos361.Final.erdos361_unconditional
 ```
 
 `erdos361_of_paper` (`Paper/Assembly.lean`) proves the theorem from these inputs.
+
+The extremal theorem behind it is proved for every finite abelian group (`Paper/Abelian.lean`):
+
+```lean
+theorem Erdos361.Paper.ordinarySup_eq_budget (ν : G) {d : ℝ} (hd : 0 < d) (hd2 : d ≤ 1 / 2) :
+    ordinarySup ν d = abelianBudget ν d
+```
