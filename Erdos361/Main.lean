@@ -1,16 +1,14 @@
-import Erdos361.Layered.Window.Close
-import Erdos361.Axioms.Native
+import Erdos361.Paper.Main
+import Erdos361.Axioms.Check
 
-/-! The unconditional Erdős #361 theorem (main agent, 2026-12-13; WIN cut 2026-12-16).
-`Shortcut.WIN.erdos361_window` = `Shortcut.WIN.Summit.finish Shortcut.W8ASM.original Summit.upper radical`:
-the unit-prime branch 5.5(ii) uses `Shortcut.W8ASM.original : Erdos361.Final.CoreJia` (the short proof of §8),
-the upper window `Summit.upper` comes from W8UP's `upper_window`, and the ordinary §8 window for radical
-targets (`Summit.Radical`) is the E361_Window route (`Shortcut.WIN.radical`). It replaces
-`Shortcut.N4W.erdos361_final_of_groups180_short Shortcut.W8ASM.original` (the E361 §5–7 assembly). -/
+/-! The unconditional Erdős #361 theorem, proved along the paper `E361_Unified`
+(`Erdos361/Paper/`; the map from the paper to Lean is in `PAPER_PROGRESS.md`).
+
+`Erdos361.Paper.erdos361_paper` is `erdos361_of_paper` with every input supplied.  The proof uses
+no `native_decide`. -/
 
 theorem Erdos361.Final.erdos361_unconditional : Erdos361.Final.Erdos361Asymptotic :=
-  Shortcut.WIN.erdos361_window
+  Erdos361.Paper.erdos361_paper
 
--- From 2026-12-14 the CoreJia checkers may use `native_decide` (user-approved); see CJNativeAxioms.
-run_cmd Erdos361.Final.requireStandardOrNativeDecideAxioms ``Erdos361.Final.erdos361_unconditional
+run_cmd Erdos361.Final.requireStandardAxioms ``Erdos361.Final.erdos361_unconditional
 #print axioms Erdos361.Final.erdos361_unconditional
