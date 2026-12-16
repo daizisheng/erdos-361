@@ -10,15 +10,15 @@ import Erdos361.Paper.Sharp
 
 Each entry gives the number, the title and the label of a result of the paper, followed by its
 Lean statement.  The proofs are one-line references to the place where the work is done; a few
-short ones only change the form of the statement.  The numbers are those of the version of
-17 December 2026; if they change, the labels (`thm:main`, …) still identify the results.
+short ones only change the form of the statement.  The numbers and titles are those of the
+final version of 17 December 2026 (73 pages).
 
 ## Dictionary
 
 | Paper | Lean |
 |---|---|
 | `F_c(n)` | `subsetSumAvoidanceNumber c n` |
-| `G(n,m)` (sums with repetition) | `Entry.G n m` |
+| `𝒢(n,m)` (sums with repetition) | `Entry.G n m` |
 | `g(n)`, `p(n)` | `snd n`, `leastPrime n` |
 | `P_m(d)`, `S(d)` | `stair m d`, `envelope d` |
 | `M'_n(d)`, `Γ_n(c)` | `mPrime n d`, `finalMainTerm c n` |
@@ -61,19 +61,6 @@ namespace Erdos361.Paper.Index
 
 /-! # §1 Introduction -/
 
-/-- **Theorem 1.1 (Main asymptotic formula)**, `thm:main`, as one proposition:
-`MainTheorem = AsymptoticFormula ∧ SharpLowerBound`. -/
-theorem thm_main : MainTheorem := Paper.thm_main
-
-/-- **Theorem 1.1**, first assertion: `F_c(n) = n Γ_n(c) + o(n)`. -/
-theorem thm_main_asymptotic (c : ℝ) (hc : 0 < c) :
-    (fun n : ℕ => (subsetSumAvoidanceNumber c n : ℝ) - n * finalMainTerm c n)
-      =o[atTop] (fun n : ℕ => (n : ℝ)) := Paper.thm_main.1 c hc
-
-/-- **Theorem 1.1**, second assertion: `F_c(n) ≥ n Γ_n(c) - 2`. -/
-theorem thm_main_lower (c : ℝ) (hc : 0 < c) (n : ℕ) (hn : 1 ≤ n) :
-    (n : ℝ) * finalMainTerm c n - 2 ≤ subsetSumAvoidanceNumber c n := Paper.thm_main.2 c hc n hn
-
 /-- **Equation (1.2)**, `eq:main-term`: the value of `Γ_n(c)` for `0 < c < 1`, with
 `d = min (c, 1 - c)`. -/
 theorem eq_main_term {c : ℝ} (hc : 0 < c) (hc1 : c < 1) {n : ℕ} (hn : 0 < n) :
@@ -81,6 +68,19 @@ theorem eq_main_term {c : ℝ} (hc : 0 < c) (hc1 : c < 1) {n : ℕ} (hn : 0 < n)
       max (envelope (min c (1 - c)))
         (max (min c (1 - c) / snd n) (stair (leastPrime n) (min c (1 - c)))) :=
   finalMainTerm_eq hc hc1 hn
+
+/-- **Theorem 1.1 (Main asymptotic formula)**, `thm:main`, as one proposition:
+`MainTheorem = AsymptoticFormula ∧ SharpLowerBound`. -/
+theorem thm_main : MainTheorem := Paper.thm_main
+
+/-- **Theorem 1.1**, `thm:main`, first assertion: `F_c(n) = n Γ_n(c) + o(n)`. -/
+theorem thm_main_asymptotic (c : ℝ) (hc : 0 < c) :
+    (fun n : ℕ => (subsetSumAvoidanceNumber c n : ℝ) - n * finalMainTerm c n)
+      =o[atTop] (fun n : ℕ => (n : ℝ)) := Paper.thm_main.1 c hc
+
+/-- **Theorem 1.1**, `thm:main`, second assertion: `F_c(n) ≥ n Γ_n(c) - 2`. -/
+theorem thm_main_lower (c : ℝ) (hc : 0 < c) (n : ℕ) (hn : 1 ≤ n) :
+    (n : ℝ) * finalMainTerm c n - 2 ≤ subsetSumAvoidanceNumber c n := Paper.thm_main.2 c hc n hn
 
 /-- **Corollary 1.2**, `cor:three-quarters`, the case `4 ∤ n`. -/
 theorem cor_three_quarters_not_four :
@@ -93,8 +93,8 @@ theorem cor_three_quarters_four :
       =o[atTop ⊓ 𝓟 {n | 6 ∣ n ∧ 4 ∣ n}] (fun n : ℕ => (n : ℝ)) := three_quarters_four
 
 /-- **Corollary 1.3 (Minimal period and limiting distribution)**, `cor:period` (i).  In this order:
-the equivalence (1.4); `L(S(d))` is positive, is a period, and divides every period; the minimum,
-and where it is attained. -/
+the equivalence (1.4), `eq:period-equiv`; `L(S(d))` is positive, is a period, and divides every
+period; the minimum, and where it is attained. -/
 theorem cor_period_i {c : ℝ} (hc : 0 < c) (hc1 : c < 1) {d : ℝ} (hd : d = min c (1 - c)) :
     (∀ t, envelope d ≤ t → ∀ n, 1 ≤ n → (mPrime n d ≤ t ↔ periodL d t ∣ n)) ∧
     0 < periodL d (envelope d) ∧
@@ -129,8 +129,9 @@ theorem rem_periods :
     (envelope (3 / 10) = 3 / 55 ∧ periodL (3 / 10) (envelope (3 / 10)) = 420) :=
   ⟨period_quarter, period_three_tenths⟩
 
-/-- **Table 1**, `tab:period-420`: the frequencies of the six values `columnValue i` of
-`Γ_n(3/10)`, which are `3/20, 1/10, 3/40, 7/100, 13/210, 3/55`. -/
+/-- **Table 1 (Values and frequencies of $\Gamma_n(3/10)$ over one minimal period of
+length $420$)**, `tab:period-420`: the frequencies of the six values `columnValue i`, which are
+`3/20, 1/10, 3/40, 7/100, 13/210, 3/55`. -/
 theorem tab_period_420 :
     ∀ i < 6, ((Icc 1 420).filter fun n => finalMainTerm (3 / 10) n = columnValue i).card =
       [210, 140, 35, 28, 6, 1].getD i 0 := three_tenths_count
@@ -161,7 +162,7 @@ label `0`. -/
 theorem cor_trivial_group {Ω : G → Set ℝ} (hΩ : TargetAdmissible Ω 0) {d : ℝ} (hd : 0 < d)
     (hd2 : d ≤ 1 / 2) : prefixMass Ω d ≤ envelope d := Window.w0 Ω hΩ.toW0 d hd hd2
 
-/-- **Corollary 2.2**, the equality `V_{0}(0;d) = S(d)`. -/
+/-- **Corollary 2.2**, `cor:trivial-group`, the equality `V_{0}(0;d) = S(d)`. -/
 theorem cor_trivial_group_eq {d : ℝ} (hd : 0 < d) (hd2 : d ≤ 1 / 2) :
     ordinarySup (0 : Unit) d = envelope d :=
   le_antisymm (Shortcut.W8UP.ordinarySup_le (Erdos361.W0Foundations.envelope_nonneg d) fun _ hΩ =>
@@ -316,7 +317,8 @@ theorem lem_Pm_reflect {m : ℕ} (hm : 1 ≤ m) {v : ℝ} (h0 : 0 ≤ v) (h1 : v
   linarith [stair_reflect hm h0 h1]
 
 /-- **Proposition 3.3**, `prop:S-formula`.  `SFormula e f D B` says that `S(d) = B + (d - D)₊` for
-`e ≤ d ≤ f`: the intervals `[1/(m+1), 1/m]`, `m ≥ 4`, and the six rows of Table 4. -/
+`e ≤ d ≤ f`: the intervals `[1/(m+1), 1/m]`, `m ≥ 4`, and the six rows of
+Table 4, `tab:S-intervals`. -/
 theorem prop_S_formula :
     (∀ m : ℕ, 4 ≤ m → SFormula (1 / (m + 1)) (1 / m) (1 / (m + 1) + 1 / ((m + 1) * (m + 2)))
       (1 / ((m + 1) * (m + 2)))) ∧
@@ -372,7 +374,7 @@ theorem prop_sharp_lower (c : ℝ) (hc : 0 < c) (n : ℕ) (hn : 1 ≤ n) :
 
 /-! # §4 From integers to finite abelian groups -/
 
-/-- **Proposition 4.1**, `prop:dedup-refl`, first assertion: `F_c(n)/n - G(n,⌊cn⌋)/n → 0`. -/
+/-- **Proposition 4.1**, `prop:dedup-refl`, first assertion: `F_c(n)/n - 𝒢(n,⌊cn⌋)/n → 0`. -/
 theorem prop_dedup {c : ℝ} (hc : 0 < c) (hc1 : c ≤ 1) :
     Tendsto (fun n : ℕ => (subsetSumAvoidanceNumber c n : ℝ) / n -
       (Entry.G n ⌊c * n⌋₊ : ℝ) / n) atTop (𝓝 0) := by
@@ -397,7 +399,7 @@ theorem prop_model_lower (ν : G) {d : ℝ} (hd : 0 < d) (hd2 : d ≤ 1 / 2) :
 
 end
 
-/-- **Proposition 4.5 (Single-removal bridge)**, `prop:bridge`, proved in Appendix A; the modulus
+/-- **Proposition 4.5 (Removal bridge)**, `prop:bridge`, proved in Appendix A; the modulus
 is `q + 1`. -/
 theorem prop_bridge {d : ℝ} (hd : 0 < d) (hd2 : d ≤ 1 / 2) {ε : ℝ} (hε : 0 < ε) :
     ∃ Q N : ℕ, ∀ n : ℕ, N ≤ n → 0 < n → ∃ q : ℕ, q + 1 ≤ Q ∧ ∃ Ω : ZMod (q + 1) → Set ℝ,
@@ -606,7 +608,7 @@ theorem lem_pre_second {N e : ℕ} (he : e ≤ N) {z c r P y : ℝ} {v : ℕ →
   ⟨second_left he hz hv, fun h1 h2 => second_mid he hz hv h1 h2⟩
 
 /-- **Lemma 8.10 (Four sufficient inequalities)**, `lem:pre-sums`; `EndD` consists of the four
-inequalities (8.5), with `H` for `A*`. -/
+inequalities (8.3), `eq:pre-D`, with `H` for `A*`. -/
 theorem lem_pre_sums (h : Rows p r W A l v β) (hp : 3 ≤ p) (hx : 1 / 2 ≤ l 0)
     {z θ t P y W' H : ℝ} {B : ℝ → ℝ → ℝ} (hz : z * ((p : ℝ) - 1) = 1) (hP : 0 ≤ P) (hPy : P ≤ y)
     (hy : v 0 ≤ y) (hpair : ∀ i j, 0 < l i → 0 < v j → p - 1 ≤ i + j → l i + v j ≤ P)
@@ -741,12 +743,12 @@ theorem lem_up_fullfibre_three {P U V W : Q → Set ℝ} (hP : RelSource P) {d :
 theorem lem_up_fullfibre_lt {d B b : ℝ} (h : UpLow d B) (hb : 2 * B < b) :
     Shortcut.W8UP.Pi d b < 2 * B := h.pi_lt hb
 
-/-- **Lemma 10.2 (Quotients of order prime to 3)**, `lem:up-coprime3`. -/
+/-- **Lemma 10.2 (Quotients of order prime to $3$)**, `lem:up-coprime3`. -/
 theorem lem_up_coprime3 (h3 : ¬ 3 ∣ Fintype.card Q) {ν : Q} (hν : InMul 2 ν) {d B : ℝ}
     (hd1 : 1 / 3 ≤ d) (hd2 : d ≤ 1 / 2) (hB : Pays ν d B) : relSup ν d ≤ B :=
   relSup_coprime_three scalarRelative upperKernel hd1 hd2 _ Q rfl h3 ν hν hB
 
-/-- **Lemma 10.3 (Order-3 kernels)**, `lem:up-order3`, for closed `E_j`. -/
+/-- **Lemma 10.3 (Order-$3$ kernels)**, `lem:up-order3`, for closed `E_j`. -/
 theorem lem_up_order3 {P : Q → Set ℝ} (hP : RelSource P) {d B : ℝ} (hL : UpLow d B) {α ξ : Q}
     (hα : α ∈ labels P d) (hb : 2 * B < prefixMass P d) {E Y : ℕ → Q → Set ℝ}
     (hEc : ∀ j q, IsClosed (E j q)) (hYm : ∀ j q, MeasurableSet (Y j q))
@@ -1014,14 +1016,23 @@ None of these is an assumption of a theorem above: the Lean proofs contain what 
 * Lemma 13.2, `lem:fs-six`: in `scalar_5` and `scalar_7`, with a slightly different list of
   inequalities, under the additional assumption `F_p > 0`.
 
-*Finite checks.*  Lemmas 7.3, 9.7 (a)-(c), 11.14 (C1), 12.8, 13.4 and B.2 (`lem:rel-checks`,
-`lem:up-checks`, `lem:sm-checks`, `lem:lg-checks`, `lem:fs-checks`, `lem:win-checks`) list numerical
-comparisons.  In Lean the comparisons are proved at the place where they are used, sometimes in
-another form.
+*Finite checks.*  These lemmas list numerical comparisons.  In Lean the comparisons are proved at
+the place where they are used, sometimes in another form.
+* Lemma 7.3, `lem:rel-checks`.
+* Lemma 9.7, `lem:up-checks` (a)-(c).
+* Lemma 11.14 (Finite checks), `lem:sm-checks` (C1).
+* Lemma 12.8, `lem:lg-checks`.
+* Lemma 13.4, `lem:fs-checks`.
+* Lemma B.2 (Finite checks), `lem:win-checks`.
 
-*Not formalized at all.*  Lemma 11.14 (C2), a consistency check that no proof uses.
+*Not formalized at all.*  Part (C2) of Lemma 11.14, `lem:sm-checks`, a consistency check that no
+proof uses.
 
-Remark 8.11, `rem:pre-usage`, explains how Lemma 8.10 is applied and needs no proof. -/
+Remark 8.11, `rem:pre-usage`, explains how Lemma 8.10 is applied and needs no proof.
+
+Tables 2, 3 and 8 (`tab:notation`, `tab:regimes`, `tab:formal-map`) are overviews.  Tables 5, 6, 7,
+9 and 10 (`tab:bands`, `tab:up-endpoints`, `tab:lg-sparse`, `tab:app-corners-map`,
+`tab:finite-checks`) contain data for proofs or lists of checks.  None of them has an entry here. -/
 
 end Erdos361.Paper.Index
 end
