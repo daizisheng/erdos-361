@@ -21,15 +21,11 @@ where $|\cdot|$ is Lebesgue measure. For $0<d\le\frac12$ let
 M'_n(d)=\max\Bigl(\frac{d}{q(n)},\ \sup_{p\ \mathrm{prime},\ p\nmid n}P_p(d),\ S(d)\Bigr),
 ```
 
-and define
+and define $\Gamma_n(c)$ by
 
-```math
-\Gamma_n(c)=\begin{cases}
-M'_n(c), & 0<c\le\frac12,\\
-c-\frac12+M'_n(1-c), & \frac12<c<1,\\
-c-\frac12, & c\ge1.
-\end{cases}
-```
+* $\Gamma_n(c)=M'_n(c)$ for $0<c\le\frac12$;
+* $\Gamma_n(c)=c-\frac12+M'_n(1-c)$ for $\frac12<c<1$;
+* $\Gamma_n(c)=c-\frac12$ for $c\ge1$.
 
 **Theorem.** For every real $c>0$,
 
