@@ -1,4 +1,5 @@
 import Erdos361.Paper.Statements
+import Erdos361.Paper.KernelTwoNum
 import Erdos361.Layered.Window.IndexAux
 import Erdos361.Model.DiscreteBridge
 import Erdos361.Entry.Unified.LowerBound
@@ -24,28 +25,6 @@ open CoreJiaR7Counted (L V)
 open Shortcut.W8UP
 
 namespace Erdos361.Paper
-
-/-! ## The budget under quotients -/
-
-section Budget
-variable {G H : Type*} [AddCommGroup G] [Fintype G] [AddCommGroup H] [Fintype H]
-
-/-- §9: the budget is valid for every quotient. -/
-theorem Pays.map {ν : G} {d B : ℝ} (h : Pays ν d B) (π : G →+ H) (hπ : Function.Surjective π) :
-    Pays (π ν) d B where
-  env := h.env
-  index J hJ := by
-    have := h.index (J.comap π) (fun hx => hJ hx)
-    rwa [AddSubgroup.index_comap_of_surjective J hπ] at this
-  prime p hp hd hn := by
-    refine h.prime p hp (hd.trans ?_) (fun hx => hn (CoreJiaR7.inMul_map π hx))
-    rw [CoreJiaR7Counted.card_eq_ker_mul π hπ]
-    exact dvd_mul_left _ _
-
-theorem Pays.nonneg {ν : G} {d B : ℝ} (h : Pays ν d B) : 0 ≤ B :=
-  (Erdos361.W0Foundations.envelope_nonneg d).trans h.env
-
-end Budget
 
 /-! ## §9 from §§6–8 -/
 
