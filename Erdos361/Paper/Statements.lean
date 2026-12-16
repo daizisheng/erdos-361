@@ -31,41 +31,47 @@ def ScalarRelative : Prop :=
 
 /-! ## §§7–8 -/
 
+open scoped Classical in
 /-- §§7–8: a kernel of prime order `p ≥ 5` in the upper window, orders prime to 6. -/
-def UpperKernel : Prop := Shortcut.W8UP.UpperStab
+def UpperKernel : Prop :=
+  ∀ (p : ℕ), p.Prime → 5 ≤ p → ∀ (G H : Type) [AddCommGroup G] [Fintype G]
+    [AddCommGroup H] [Fintype H] (π : G →+ H), Function.Surjective π →
+    Nat.card π.ker = p → Nat.Coprime (Fintype.card G) 6 → ∀ (ν : G) (d : ℝ),
+    1 / 3 ≤ d → d ≤ 1 / 2 →
+    relSup ν d ≤ max (relSup (π ν) d) (if InMul p ν then envelope d else stair p d)
 
 /-! ## §9 -/
 
 /-- §9, ordinary families in the upper window. -/
 def UpperOrdinary : Prop :=
-  ∀ (G : Type) [AddCommGroup G] [Fintype G], IsAddCyclic G → ∀ (ν : G) (d B : ℝ),
+  ∀ (G : Type) [AddCommGroup G] [Fintype G], ∀ (ν : G) (d B : ℝ),
     1 / 3 ≤ d → d ≤ 1 / 2 → Pays ν d B →
     ∀ Ω : G → Set ℝ, TargetAdmissible Ω ν → prefixMass Ω d ≤ B
 
 /-- §9, the relative capacity in the upper window for `ν ∈ 6G`. -/
 def UpperRelative : Prop :=
-  ∀ (G : Type) [AddCommGroup G] [Fintype G], IsAddCyclic G → ∀ (ν : G) (d B : ℝ),
+  ∀ (G : Type) [AddCommGroup G] [Fintype G], ∀ (ν : G) (d B : ℝ),
     1 / 3 ≤ d → d ≤ 1 / 2 → Pays ν d B → InMul 6 ν → relSup ν d ≤ max B (d / 2 - 1 / 9)
 
 /-! ## §§10–12 -/
 
 /-- §10, the main induction: `R⁺_G(ν;d) ≤ B_G(ν;d)` for `0 < d < 1/3`. -/
 def LowRelative : Prop :=
-  ∀ (G : Type) [AddCommGroup G] [Fintype G], IsAddCyclic G → ∀ (ν : G) (d B : ℝ),
+  ∀ (G : Type) [AddCommGroup G] [Fintype G], ∀ (ν : G) (d B : ℝ),
     0 < d → d < 1 / 3 → Pays ν d B → relSup ν d ≤ B
 
 /-- One kernel step of the induction of §10 for the primes satisfying `P`: the bound passes from
 the quotient `H` to `G`. -/
 def LowKernel (P : ℕ → Prop) : Prop :=
   ∀ (G H : Type) [AddCommGroup G] [Fintype G] [AddCommGroup H] [Fintype H] (π : G →+ H),
-    IsAddCyclic G → Function.Surjective π → (Nat.card π.ker).Prime → P (Nat.card π.ker) →
+    Function.Surjective π → (Nat.card π.ker).Prime → P (Nat.card π.ker) →
     ∀ (ν : G) (d B : ℝ), 0 < d → d < 1 / 3 → Pays ν d B → relSup (π ν) d ≤ B → relSup ν d ≤ B
 
 /-- §10, the kernel of order 2.  It uses the upper window for the half target at cutoff `2d` or
 `1 - 2d`, and the induction hypothesis on the quotient at cutoff `2d < 1/3`. -/
 def LowKernelTwo : Prop :=
   ∀ (G H : Type) [AddCommGroup G] [Fintype G] [AddCommGroup H] [Fintype H] (π : G →+ H),
-    IsAddCyclic G → Function.Surjective π → Nat.card π.ker = 2 →
+    Function.Surjective π → Nat.card π.ker = 2 →
     (∀ (θ : H) (d B : ℝ), 1 / 3 ≤ d → d ≤ 1 / 2 → Pays θ d B → InMul 6 θ →
       relSup θ d ≤ max B (d / 2 - 1 / 9)) →
     (∀ (θ : H) (d B : ℝ), 0 < d → d < 1 / 3 → Pays θ d B → relSup θ d ≤ B) →
@@ -109,7 +115,7 @@ def UpperRowsOfFailure : Prop :=
 /-- The extra rows below the upper window. -/
 def LowRowsOfFailure : Prop :=
   ∀ (G H : Type) [AddCommGroup G] [Fintype G] [AddCommGroup H] [Fintype H] (π : G →+ H),
-    IsAddCyclic G → Function.Surjective π → (Nat.card π.ker).Prime →
+    Function.Surjective π → (Nat.card π.ker).Prime →
     ∀ (ν : G) (d B : ℝ), 0 < d → d < 1 / 3 → Pays ν d B → relSup (π ν) d ≤ B →
     ∀ M : G → Set ℝ, RelSource M → 0 < prefixMass (safe M ν) d →
       2 * B < prefixMass M d + prefixMass (safe M ν) d →

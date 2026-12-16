@@ -1,4 +1,5 @@
 import Erdos361.Paper.NumBasic
+import Erdos361.Paper.Budget
 import Erdos361.Paper.Window.Final
 import Erdos361.Layered.Upper.SetU
 
@@ -18,28 +19,6 @@ open Erdos361.W0Contract Erdos361.W0Foundations Erdos361.Final
 open CoreJiaR7 (InMul)
 
 namespace Erdos361.Paper
-
-/-! ## The budget under quotients -/
-
-section Budget
-variable {G H : Type*} [AddCommGroup G] [Fintype G] [AddCommGroup H] [Fintype H]
-
-/-- §9: the budget is valid for every quotient. -/
-theorem Pays.map {ν : G} {d B : ℝ} (h : Pays ν d B) (π : G →+ H) (hπ : Function.Surjective π) :
-    Pays (π ν) d B where
-  env := h.env
-  index J hJ := by
-    have := h.index (J.comap π) (fun hx => hJ hx)
-    rwa [AddSubgroup.index_comap_of_surjective J hπ] at this
-  prime p hp hd hn := by
-    refine h.prime p hp (hd.trans ?_) (fun hx => hn (CoreJiaR7.inMul_map π hx))
-    rw [CoreJiaR7Counted.card_eq_ker_mul π hπ]
-    exact dvd_mul_left _ _
-
-theorem Pays.nonneg {ν : G} {d B : ℝ} (h : Pays ν d B) : 0 ≤ B :=
-  (Erdos361.W0Foundations.envelope_nonneg d).trans h.env
-
-end Budget
 
 /-! ## Doubling -/
 
@@ -281,7 +260,7 @@ theorem lcmUpTo_spec (n : ℕ) : lcmUpTo n ≠ 0 ∧ (∀ i, 0 < i → i ≤ n �
 
 /-- The root `ξ` of the target: `2ξ = ν`, `ξ ∈ 6G`, the index of every subgroup avoiding `π ξ`
 is at least half as large as allowed for `ν`, and prime staircases stay paid. -/
-theorem half_target [IsAddCyclic G] (π : G →+ H) (hπ : Function.Surjective π) {ν : G} {d B : ℝ}
+theorem half_target (π : G →+ H) (hπ : Function.Surjective π) {ν : G} {d B : ℝ}
     (hd : 0 < d) (hB0 : 0 < B) (hP : Pays ν d B) (hB : B < d / 4) :
     ∃ ξ : G, 2 • ξ = ν ∧ InMul 6 ξ ∧
       (∀ J : AddSubgroup H, π ξ ∉ J → d ≤ 2 * (J.index : ℝ) * B ∧ 4 ≤ J.index) ∧
@@ -294,7 +273,7 @@ theorem half_target [IsAddCyclic G] (π : G →+ H) (hπ : Function.Surjective �
     omega
   have hall : ∀ i, 0 < i → i ≤ K - 1 → InMul i ν := by
     intro i h0 hi
-    refine Shortcut.W8UP.inMul_of_budget hd h0 hP.index ?_
+    refine inMul_of_budget hd h0 hP.index ?_
     have h1 : (i : ℝ) < d / B := Nat.lt_ceil.mp (by omega)
     rw [lt_div_iff₀ (by exact_mod_cast h0)]
     rw [lt_div_iff₀ hB0] at h1; linarith

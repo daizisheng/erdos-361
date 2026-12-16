@@ -65,7 +65,7 @@ theorem rowsOfFailure : RowsOfFailure :=
     ⟨_, rows_of_failure hπ hp hd hd2 henv hst hq hM hJ hfail hgen⟩
 
 theorem lowRowsOfFailure : LowRowsOfFailure := by
-  intro G H _ _ _ _ π _ hπ hp ν d B hd hd3 hP hq M hM hJ hfail
+  intro G H _ _ _ _ π hπ hp ν d B hd hd3 hP hq M hM hJ hfail
   have hgen := labels_layer_top hπ (labels_top_of_failure vacancyPhi hP hd hd3 hM hJ hfail)
   have hst : ¬ InMul (Nat.card π.ker) ν → stair (Nat.card π.ker) d ≤ B := fun h =>
     hP.prime _ hp (by rw [CoreJiaR7Counted.card_eq_ker_mul π hπ]; exact dvd_mul_right _ _) h

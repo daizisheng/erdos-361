@@ -36,7 +36,7 @@ theorem reflect_one {H : Type} [AddCommGroup H] [Fintype H] {N : H → Set ℝ} 
 variable {G H : Type} [AddCommGroup G] [Fintype G] [AddCommGroup H] [Fintype H]
 
 /-- §10: the bottom layers of a kernel of order 2. -/
-theorem bottom_two [IsAddCyclic G] {π : G →+ H} (hπ : Function.Surjective π)
+theorem bottom_two {π : G →+ H} (hπ : Function.Surjective π)
     (hk : Nat.card π.ker = 2)
     (hU : ∀ (θ : H) (d B : ℝ), 1 / 3 ≤ d → d ≤ 1 / 2 → Pays θ d B → InMul 6 θ →
       relSup θ d ≤ max B (d / 2 - 1 / 9))
@@ -135,13 +135,13 @@ theorem bottom_two [IsAddCyclic G] {π : G →+ H} (hπ : Function.Surjective π
 
 /-- §10: the kernel of order 2, from the rows of a counterexample. -/
 theorem lowKernelTwo_of_rows (hR : LowRowsOfFailure) : LowKernelTwo := by
-  intro G H _ _ _ _ π hG hπ hk hU hIH ν d B hd hd3 hP
+  intro G H _ _ _ _ π hπ hk hU hIH ν d B hd hd3 hP
   have hp : (Nat.card π.ker).Prime := by rw [hk]; norm_num
   have hq := hIH (π ν) d B hd hd3 (hP.map π hπ)
   refine relSup_le ((envelope_nonneg d).trans hP.env) fun M hM hJ => ?_
   by_contra hlt
   push Not at hlt
-  obtain ⟨β, hrows⟩ := hR G H π hG hπ hp ν d B hd hd3 hP hq M hM hJ (by linarith)
+  obtain ⟨β, hrows⟩ := hR G H π hπ hp ν d B hd hd3 hP hq M hM hJ (by linarith)
   have hex := exact_S (d := d) (η := ν) hπ hM
   rw [hk] at hrows hex
   have hV := V0_pos hπ hM hJ

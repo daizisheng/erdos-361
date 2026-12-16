@@ -1,4 +1,5 @@
 import Erdos361.Paper.Statements
+import Erdos361.Paper.UpperWindow
 import Erdos361.Paper.KernelTwoNum
 import Erdos361.Model.DiscreteBridge
 import Erdos361.Entry.Unified.LowerBound
@@ -12,7 +13,6 @@ discrete inputs of §§1–3 and Appendix A imply the asymptotic formula.
 
 * `lowRelative_of_kernels`: the induction on the group order of §10, peeling a kernel of order the
   smallest prime factor;
-* `upperOrdinary_of_kernel`, `upperRelative_of_kernel`: §9 from §§6–8;
 * `cyclicUpper_of_paper`: Theorem 3 (upper bound) on `ZMod q`.
 -/
 
@@ -25,45 +25,19 @@ open Shortcut.W8UP
 
 namespace Erdos361.Paper
 
-/-! ## §9 from §§6–8 -/
-
-theorem scalarRelM1S_of (hS : ScalarRelative) : ScalarRelM1S :=
-  fun d h1 h2 => hS d (by linarith) h2
-
-theorem upperOrdinary_of_kernel (hS : ScalarRelative) (hU : UpperKernel) : UpperOrdinary := by
-  intro G _ _ hcyc ν d B h1 h2 hP Ω hΩ
-  exact upper_core hU (scalarRelM1S_of hS) _ G hcyc rfl ν Ω hΩ d B h1 h2 hP.env hP.index hP.prime
-
-theorem upperRelative_of_kernel (hS : ScalarRelative) (hU : UpperKernel) : UpperRelative := by
-  intro G _ _ hcyc ν d B h1 h2 hP h6
-  have hd0 : 0 < d := by linarith
-  have hR := relSup_le_of_six hU (scalarRelM1S_of hS) _ G hcyc rfl ν h6 d h1 h2 B hP.env hP.prime
-  rcases le_total (d / 4) B with hB | hB
-  · exact hR.trans ((max_le le_rfl hB).trans (le_max_left _ _))
-  rcases le_total d (4 / 9) with h49 | h49
-  · rcases hB.eq_or_lt with he | hlt
-    · exact hR.trans ((max_le le_rfl he.ge).trans (le_max_left _ _))
-    have h4 : InMul 4 ν := by
-      refine inMul_of_budget hd0 (n := 4) (by norm_num) hP.index ?_
-      rw [show ((4 : ℕ) : ℝ) = 4 by norm_num]; exact hlt
-    exact relSup_le_of_twelve hU (scalarRelM1S_of hS) _ G hcyc rfl ν
-      (inMul_twelve h4 (inMul_six_three h6)) d B h1 h49 hP.env hP.prime
-  · refine hR.trans (max_le (le_max_left _ _) ((?_ : d / 4 ≤ d / 2 - 1 / 9).trans (le_max_right _ _)))
-    linarith
-
 /-! ## §10: the induction -/
 
 theorem lowRelative_of_kernels (hS : ScalarRelative) (hR : UpperRelative)
     (h2 : LowKernelTwo) (h3 : LowKernelThree)
     (h57 : LowKernelFiveSeven) (h11 : LowKernelLarge) : LowRelative := by
-  suffices h : ∀ (N : ℕ) (G : Type) [AddCommGroup G] [Fintype G], IsAddCyclic G →
+  suffices h : ∀ (N : ℕ) (G : Type) [AddCommGroup G] [Fintype G],
       Fintype.card G = N → ∀ (ν : G) (d B : ℝ), 0 < d → d < 1 / 3 → Pays ν d B → relSup ν d ≤ B by
-    intro G _ _ hcyc ν d B h0 h1 hP
-    exact h _ G hcyc rfl ν d B h0 h1 hP
+    intro G _ _ ν d B h0 h1 hP
+    exact h _ G rfl ν d B h0 h1 hP
   intro N
   induction N using Nat.strong_induction_on with
   | _ N ih =>
-  intro G _ _ hcyc hN ν d B hd0 hd1 hP
+  intro G _ _ hN ν d B hd0 hd1 hP
   by_cases hN1 : N = 1
   · exact ((relSup_le_unit (hN.trans hN1) ν hd0.le).trans (hS d hd0 (by linarith))).trans hP.env
   have hp : N.minFac.Prime := Nat.minFac_prime hN1
@@ -72,19 +46,18 @@ theorem lowRelative_of_kernels (hS : ScalarRelative) (hR : UpperRelative)
   have hposH : 0 < Fintype.card H := Fintype.card_pos_iff.mpr ⟨0⟩
   have hlt : Fintype.card H < N := by
     rw [← hN, he]; exact lt_mul_of_one_lt_left hposH hp.one_lt
-  have hcH : IsAddCyclic H := isAddCyclic_of_surjective π hs
   have hIH : ∀ (θ : H) (d B : ℝ), 0 < d → d < 1 / 3 → Pays θ d B → relSup θ d ≤ B :=
-    fun θ d B h0 h1 hθ => ih _ hlt H hcH rfl θ d B h0 h1 hθ
+    fun θ d B h0 h1 hθ => ih _ hlt H rfl θ d B h0 h1 hθ
   have hq : relSup (π ν) d ≤ B := hIH (π ν) d B hd0 hd1 (hP.map π hs)
   have hkp : (Nat.card π.ker).Prime := hk ▸ hp
   by_cases e2 : N.minFac = 2
-  · exact h2 G H π hcyc hs (hk.trans e2)
-      (fun θ d B h1 h2 hθ h6 => hR H hcH θ d B h1 h2 hθ h6) hIH ν d B hd0 hd1 hP
+  · exact h2 G H π hs (hk.trans e2)
+      (fun θ d B h1 h2 hθ h6 => hR H θ d B h1 h2 hθ h6) hIH ν d B hd0 hd1 hP
   by_cases e3 : N.minFac = 3
-  · exact h3 G H π hcyc hs hkp (hk.trans e3) ν d B hd0 hd1 hP hq
+  · exact h3 G H π hs hkp (hk.trans e3) ν d B hd0 hd1 hP hq
   by_cases e5 : N.minFac = 5 ∨ N.minFac = 7
-  · exact h57 G H π hcyc hs hkp (by rw [hk]; exact e5) ν d B hd0 hd1 hP hq
-  · refine h11 G H π hcyc hs hkp ?_ ν d B hd0 hd1 hP hq
+  · exact h57 G H π hs hkp (by rw [hk]; exact e5) ν d B hd0 hd1 hP hq
+  · refine h11 G H π hs hkp ?_ ν d B hd0 hd1 hP hq
     rw [hk]
     push Not at e5
     by_contra hlt11
@@ -151,12 +124,11 @@ theorem pays_cyclicCandidate (q : ℕ) [NeZero q] (ν : ZMod q) (d : ℝ) :
 /-- Theorem 3 (upper bound) for `ZMod q`, from §9 and §10. -/
 theorem cyclicUpper_of_paper (hO : UpperOrdinary) (hL : LowRelative) : CyclicUpper := by
   intro q _ ν Ω hΩ d hd hh
-  have hcyc : IsAddCyclic (ZMod q) := inferInstance
   have hP := pays_cyclicCandidate q ν d
   rcases le_or_gt (1 / 3) d with h | h
-  · exact hO (ZMod q) hcyc ν d _ h hh hP Ω hΩ
+  · exact hO (ZMod q) ν d _ h hh hP Ω hΩ
   · exact ((le_csSup (ordinaryValues_bdd ν hd.le) (Or.inr ⟨Ω, hΩ, rfl⟩)).trans
-      (CoreJiaR7.ordinarySup_le_relSup ν hd.le)).trans (hL (ZMod q) hcyc ν d _ hd h hP)
+      (CoreJiaR7.ordinarySup_le_relSup ν hd.le)).trans (hL (ZMod q) ν d _ hd h hP)
 
 /-- **Main theorem, assembled as in the paper.**  Hypotheses, in the order of the text:
 §6 (trivial group), §§7–8 (upper kernels), §10 (orders 2 and 3), §12 (orders 5 and 7),
@@ -192,7 +164,7 @@ theorem count_le_of_rows {G H : Type} [AddCommGroup G] [Fintype G] [AddCommGroup
 /-- §§7–8 from the rows. -/
 theorem upperKernel_of_rows (hR : UpperRowsOfFailure) (hC : UpperCount) : UpperKernel := by
   classical
-  intro p hp h5 G H _ _ _ _ π hcyc hπ hk hcop ν d h1 h2
+  intro p hp h5 G H _ _ _ _ π hπ hk hcop ν d h1 h2
   subst hk
   have hd0 : 0 < d := by linarith
   have hER : envelope d ≤ relSup (π ν) d := env_le_relSup (π ν) hd0.le
@@ -211,10 +183,10 @@ theorem upperKernel_of_rows (hR : UpperRowsOfFailure) (hC : UpperCount) : UpperK
 /-- One kernel step of §§10–12 from the rows. -/
 theorem lowKernel_of_rows {P : ℕ → Prop} (hR : LowRowsOfFailure) (hC : LowCount P) :
     LowKernel P := by
-  intro G H _ _ _ _ π hcyc hπ hp hPp ν d B h0 h1 hP hq
+  intro G H _ _ _ _ π hπ hp hPp ν d B h0 h1 hP hq
   refine relSup_le hP.nonneg fun M hM hJ => ?_
   by_contra hcon
-  obtain ⟨β, hβ⟩ := hR G H π hcyc hπ hp ν d B h0 h1 hP hq M hM hJ
+  obtain ⟨β, hβ⟩ := hR G H π hπ hp ν d B h0 h1 hP hq M hM hJ
     (by linarith [not_le.mp hcon])
   have := count_le_of_rows hπ hM h0 hp (hC _ _ _ _ _ _ _ hPp hβ)
   exact hcon (by linarith)
