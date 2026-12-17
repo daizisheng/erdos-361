@@ -104,41 +104,8 @@ theorem sumset_eq_of_deficit (C D : Q → Set UnitAddCircle)
     exact Set.mem_iUnion.mpr ⟨i, z, hz, w, by simpa using hw, rfl⟩
   · exact Set.not_nonempty_iff_eq_empty.mp (fun hn => hq ((sumset_nonempty C D q).mp hn))
 
-/-- The exact finite support count equals the unnormalized circle-family measure. -/
-theorem mass_sumset_of_deficit (C D : Q → Set UnitAddCircle)
-    (hCm : ∀ q, MeasurableSet (C q)) (hDm : ∀ q, MeasurableSet (D q))
-    (hdef : mass (sumset C D) < mass C + mass D) :
-    mass (sumset C D) = ((support C + support D).card : ℝ) := by
-  classical
-  unfold mass
-  simp_rw [sumset_eq_of_deficit C D hCm hDm hdef]
-  simp only [apply_ite, measure_univ, measure_empty, ENNReal.toReal_one, ENNReal.toReal_zero]
-  simp
-
-/-- Every actual support fibre has mass at most one. -/
-theorem mass_le_support (C : Q → Set UnitAddCircle) : mass C ≤ (support C).card := by
-  classical
-  have hb : mass C ≤ ∑ q : Q, if q ∈ support C then (1 : ℝ) else 0 := by
-    apply Finset.sum_le_sum
-    intro q _
-    by_cases hq : q ∈ support C
-    · simp only [if_pos hq]
-      exact (CoreJia.CircleCapacity.mass_le_one (C q))
-    · have he : C q = ∅ := Set.not_nonempty_iff_eq_empty.mp
-        (fun hn => hq ((mem_support C q).mpr hn))
-      simp [he, hq]
-  simpa using hb
-
-
-
-
-
-
-
-
 end CoreJia.HalfPeriod
 #print axioms CoreJia.HalfPeriod.full_fibre_of_deficit
-#print axioms CoreJia.HalfPeriod.mass_sumset_of_deficit
 
 
 

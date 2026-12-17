@@ -1,5 +1,7 @@
 import Erdos361.Paper.ScalarComplete
 import Erdos361.Paper.Center
+import Erdos361.W0.QuadraticGrowth
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # The trivial group, large least safe time (E361_Unified §6, the case `3τ > L + a`)

@@ -62,34 +62,4 @@ theorem quotientImage_self_aperiodic (A : Finset Q) (hA : A.Nonempty) :
   exact Finset.addStab_image_coe_quotient hA
 
 
-/-- Exact number of original labels in the saturated source. -/
-theorem saturation_card (A S : Finset Q) :
-    (S + A.addStab).card = (quotientImage A S).card * A.addStab.card := by
-  classical
-  simpa only [quotientImage, periodSubgroup, QuotientAddGroup.coe_mk', mul_comm] using
-    (Finset.card_addStab_add_card_image_coe' S A).symm
-
-/-- Exact number of original labels in the stabilized output. -/
-theorem output_card (A : Finset Q) :
-    A.card = (quotientImage A A).card * A.addStab.card := by
-  classical
-  simpa only [Finset.add_addStab] using saturation_card A A
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 end CoreJia.HalfStabilizerQuotient

@@ -24,7 +24,7 @@ theorem prefixMass_le_of_not_inMul {G : Type} [AddCommGroup G] [Fintype G] {ν :
   · obtain ⟨J, hJ, hi⟩ := exists_avoiding hp hν
     have h0 : (0 : ℝ) < J.index := by
       exact_mod_cast Nat.pos_of_ne_zero J.index_ne_zero_of_finite
-    have h1 := CoreJiaOrdinaryThird.target_in_support_bound hΩ hd hd2 h
+    have h1 := third_of_mem hΩ hd hd2 h
     have h2 := div_le_div_of_nonneg_left hd.le h0
       (show (J.index : ℝ) ≤ 3 by exact_mod_cast hi.trans hp3)
     exact h1.trans (h2.trans (hP.index J hJ))

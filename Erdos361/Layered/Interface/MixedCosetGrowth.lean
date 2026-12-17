@@ -1,5 +1,5 @@
 
-import Erdos361.Layered.Interface.MixedEndpointLift
+import Erdos361.Layered.Interface.HalfCarrier
 import Erdos361.Layered.Interface.HalfCosetReflection
 
 
@@ -11,7 +11,7 @@ noncomputable section
 open Set MeasureTheory
 open scoped Pointwise BigOperators
 namespace CoreJia.MixedCosetGrowth
-open HalfCosetReflection HalfActualBridge MixedEndpointLift RealFiniteGrowth
+open HalfCosetReflection HalfActualBridge RealFiniteGrowth
 open Erdos361.W0RootOrbit
 variable {Q : Type*} [AddCommGroup Q]
 
@@ -52,34 +52,6 @@ theorem circleOrbit_slice (H : AddSubgroup Q) (A : Q → Set ℝ) (a : Q)
       circleOrbit T A L σ n (a+(k:Q)) := by
   simp only [circleOrbit,realOrbit,slice,AddSubgroup.coe_sub,
     AddSubgroup.coe_nsmul,add_sub_assoc]
-
-/-- The endpoint baseline in one genuinely full output coset. -/
-theorem coset_receiver_gain_of_full [Fintype Q]
-    (H : AddSubgroup Q) [Fintype H] {T L : ℝ} [Fact (0<T)]
-    {σ : Q} (hσ : σ∈H) {n : ℕ} (hn : 0<n) (hnT : (n:ℝ)*L=T)
-    (hnσ : n•σ=0) (hL : 0<L) (S A : Q → Set ℝ)
-    (hSm : ∀ q,MeasurableSet (S q)) (hS : ∀ q,S q⊆Icc 0 (2*L))
-    (hA : ∀ q,A q⊆Icc 0 L) (hbase : ∀ q,A q⊆S q)
-    (hshift : ∀ q x,x∈A q → x+L∈S (q+σ)) (s : Q ⧸ H)
-    (hfull : ∀ k : H,circleOrbit T S L σ n (s.out+(k:Q))=univ) :
-    L+cosetMass H A s≤cosetMass H S s := by
-  have hnH : n•(⟨σ,hσ⟩ : H)=0 := Subtype.ext (by simpa using hnσ)
-  apply receiver_gain_of_full (⟨σ,hσ⟩ : H) hn hnT hnH hL
-    (slice H S s.out) (slice H A s.out)
-  · intro k
-    exact hSm _
-  · intro k
-    exact hS _
-  · intro k
-    exact hA _
-  · intro k x hx
-    exact hbase _ hx
-  · intro k x hx
-    have hh := hshift (s.out+(k:Q)) x hx
-    simpa only [slice,AddSubgroup.coe_add,add_assoc] using hh
-  · intro k
-    rw [circleOrbit_slice]
-    exact hfull k
 
 /-- Actual real-axis growth inside two occupied input cosets gives a lower
 bound in their single original output coset. -/
@@ -136,6 +108,5 @@ end CoreJia.MixedCosetGrowth
 #print axioms CoreJia.MixedCosetGrowth.cosetMass_eq_slice
 #print axioms CoreJia.MixedCosetGrowth.occupied_slice_nonempty
 #print axioms CoreJia.MixedCosetGrowth.circleOrbit_slice
-#print axioms CoreJia.MixedCosetGrowth.coset_receiver_gain_of_full
 #print axioms CoreJia.MixedCosetGrowth.coset_sum_growth
 #print axioms CoreJia.MixedCosetGrowth.cosetMass_ge_total_holes

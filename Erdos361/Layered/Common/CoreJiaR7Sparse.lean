@@ -1,5 +1,4 @@
 import Erdos361.Layered.Common.CoreJiaR7DenseRows
-import Erdos361.Layered.Common.MixedGrowth
 
 /-!
 # Round 7: the sparse branch `b ≤ d/2`

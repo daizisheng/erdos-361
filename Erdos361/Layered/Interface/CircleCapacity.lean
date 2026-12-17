@@ -33,16 +33,4 @@ theorem mass_univ : mass (univ : Set Phase) = 1 := by simp [mass]
 theorem mass_mono {A B : Set Phase} (hAB : A ⊆ B) : mass A ≤ mass B :=
   ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono hAB)
 
-theorem mass_le_one (A : Set Phase) : mass A ≤ 1 := by
-  simpa only [mass_univ] using mass_mono (subset_univ A)
-
-
-
-
-
-
-
-
-
-
 end CoreJia.CircleCapacity

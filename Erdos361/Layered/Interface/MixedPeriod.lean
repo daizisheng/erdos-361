@@ -4,10 +4,8 @@ import Erdos361.Layered.Interface.HalfStabilizerQuotient
 
 
 
-/-! Mixed strict deficit on the actual finite label support. Every source
-support records nonempty fibres, including null fibres. The output's actual
-stabilizer is used in both source saturations and all cardinality identities.
--/
+/-! A generating support containing zero reaches a new coset of the stabilizer of a proper
+mixed output. -/
 noncomputable section
 open Set MeasureTheory
 open scoped Pointwise BigOperators
@@ -15,40 +13,6 @@ namespace CoreJia.MixedPeriod
 open HalfPeriod HalfStabilizerQuotient Erdos361.W0CompactKneser
 
 variable {Q : Type*} [Fintype Q] [AddCommGroup Q] [DecidableEq Q]
-
-/-- Strict measure deficit forces exact mixed finite Kneser counting. -/
-theorem mixed_deficit_exact_count (C D : Q → Set UnitAddCircle)
-    (hCm : ∀ q, MeasurableSet (C q)) (hDm : ∀ q, MeasurableSet (D q))
-    (hCne : (support C).Nonempty) (hDne : (support D).Nonempty)
-    (hdef : mass (sumset C D) < mass C + mass D) :
-    (support C + support D).card + (support C + support D).addStab.card =
-      (support C + (support C + support D).addStab).card +
-        (support D + (support C + support D).addStab).card := by
-  classical
-  let S := support C
-  let R := support D
-  let H := (S+R).addStab
-  have hcard : ((S+R).card : ℝ) < mass C + mass D := by
-    rw [← mass_sumset_of_deficit C D hCm hDm hdef]
-    exact hdef
-  have hs : S.card ≤ (S+H).card :=
-    Finset.card_le_card_add_right (s := S) (hCne.add hDne).addStab
-  have hr : R.card ≤ (R+H).card :=
-    Finset.card_le_card_add_right (s := R) (hCne.add hDne).addStab
-  have hmc : mass C ≤ ((S+H).card : ℝ) :=
-    (mass_le_support C).trans (by exact_mod_cast hs)
-  have hmd : mass D ≤ ((R+H).card : ℝ) :=
-    (mass_le_support D).trans (by exact_mod_cast hr)
-  have hk := Finset.add_kneser S R
-  change (S+H).card + (R+H).card ≤ (S+R).card + H.card at hk
-  change (S+R).card + H.card = (S+H).card + (R+H).card
-  apply Nat.le_antisymm _ hk
-  by_contra hn
-  have hstrict : (S+H).card + (R+H).card < (S+R).card + H.card := by omega
-  have hj := Finset.add_strict_kneser S R hstrict
-  have hjr : ((S+H).card : ℝ) + (R+H).card ≤ (S+R).card := by exact_mod_cast hj
-  linarith
-
 
 /-- A generating source containing zero cannot preserve a nonempty proper
 mixed output's old R-cosets. The new coset is witnessed by actual u∈S,v∈R. -/
@@ -103,5 +67,4 @@ theorem exists_new_coset (S R : Finset Q) (h0 : 0 ∈ S)
 
 end CoreJia.MixedPeriod
 
-#print axioms CoreJia.MixedPeriod.mixed_deficit_exact_count
 #print axioms CoreJia.MixedPeriod.exists_new_coset

@@ -59,48 +59,6 @@ theorem reflection_of_mass_gt (A B : Q → Set ℝ)
     simpa only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_comm] using hsum
   exact (not_lt_of_ge hcap) hlarge
 
-/-- Interval form. The convex hull of the two source containers bounds the
-union after target reflection; when they overlap, this is exactly the union length. -/
-theorem reflection_of_interval_mass_gt (A B : Q → Set ℝ)
-    (hAm : ∀ q, MeasurableSet (A q)) (hBm : ∀ q, MeasurableSet (B q))
-    {α β γ δ t : ℝ} {η : Q} (hαβ : α ≤ β)
-    (hA : ∀ q, A q ⊆ Icc α β) (hB : ∀ q, B q ⊆ Icc γ δ)
-    (hlarge : max β (t-γ) - min α (t-δ) < mass A + mass B) :
-    t ∈ sumset A B η := by
-  refine reflection_of_mass_gt A B hAm hBm
-    ((min_le_left α (t-δ)).trans (hαβ.trans (le_max_left β (t-γ)))) ?_ ?_ hlarge
-  · intro q x hx
-    obtain ⟨hxα, hxβ⟩ := hA q hx
-    exact ⟨(min_le_left _ _).trans hxα, hxβ.trans (le_max_left _ _)⟩
-  · intro q x hx
-    obtain ⟨hxγ, hxδ⟩ := hB (η-q) hx
-    constructor
-    · exact (min_le_right α (t-δ)).trans (by linarith)
-    · exact (show x ≤ t-γ by linarith).trans (le_max_right β (t-γ))
-
-/-- Equal-window deficit form used by the original real-interval bridge.
-Every label is represented at every point of the explicit open interval. -/
-theorem equal_window_deficit (A B : Q → Set ℝ)
-    (hAm : ∀ q, MeasurableSet (A q)) (hBm : ∀ q, MeasurableSet (B q))
-    {α β u v : ℝ} (hαβ : α ≤ β)
-    (hA : ∀ q, A q ⊆ Icc α β) (hB : ∀ q, B q ⊆ Icc α β)
-    (hu : mass A = β-α-u) (hv : mass B = β-α-v) :
-    ∀ η : Q, Ioo (2*α+u+v) (2*β-u-v) ⊆ sumset A B η := by
-  intro η t ht
-  apply reflection_of_interval_mass_gt A B hAm hBm hαβ hA hB
-  rw [hu, hv]
-  by_cases h : t ≤ α+β
-  · have hmax : max β (t-α) = β := max_eq_left (by linarith)
-    have hmin : min α (t-β) = t-β := min_eq_right (by linarith)
-    rw [hmax, hmin]
-    linarith [ht.1]
-  · have hmax : max β (t-α) = t-α := max_eq_right (by linarith)
-    have hmin : min α (t-β) = α := min_eq_left (by linarith)
-    rw [hmax, hmin]
-    linarith [ht.2]
-
 end CoreJia.RealReflection
 
 #print axioms CoreJia.RealReflection.reflection_of_mass_gt
-#print axioms CoreJia.RealReflection.reflection_of_interval_mass_gt
-#print axioms CoreJia.RealReflection.equal_window_deficit

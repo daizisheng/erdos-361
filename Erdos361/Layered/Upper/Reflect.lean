@@ -1,4 +1,8 @@
-import Erdos361.Layered.Common.OrdinaryThird
+import Erdos361.Layered.Common.DenseConductor
+import Erdos361.Model.Final.Models
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Algebra.Group.Subgroup.Ker
+import Mathlib.Tactic
 import Erdos361.Layered.Common.CoreJiaR7Sparse
 import Erdos361.Layered.Interface.MultiSourceGrowth
 
