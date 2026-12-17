@@ -3,6 +3,14 @@
 This repository contains a complete Lean 4 proof of the first-order asymptotics of
 [Erdős Problem #361](https://www.erdosproblems.com/361), with a uniform lower bound and the corollaries on periodicity.
 
+## Authors
+
+Zhong Zhuang, Shisheng Li, Haijiao Cai, Xicheng Yang.
+
+This repository is the formalization accompanying their paper *An asymptotic formula for subset sums avoiding a
+prescribed value, with an extremal theorem on finite abelian groups*. The paper cites commit
+`5b5bfaf57d3d5776b5a2466ebcf630b7050a56e2`; later commits change only documentation.
+
 ## The theorem
 
 For $c>0$ and a positive integer $n$, let $F_c(n)$ be the largest size of a set $A\subseteq\lbrace 1,\dots,\lfloor cn\rfloor\rbrace$ such that no subset of $A$ sums to $n$.
