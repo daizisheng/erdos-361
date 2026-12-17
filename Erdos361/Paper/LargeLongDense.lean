@@ -133,27 +133,27 @@ private theorem lld_final {t m : ℝ} (hm : 10 ≤ m) (hr : 6 ≤ t * m) (ht : t
           mul_nonneg (sub_nonneg.mpr h) (sq_nonneg t), sq_nonneg (t - 1)]
       nlinarith
 
-private theorem lld_low1 {t g D E : ℝ} (hD : 0 ≤ D) (hD2 : D ≤ 1 / 2) (hDE : D ≤ E)
-    (hg : g ≤ D + E) (hg1 : 5 * t / 6 ≤ g) (hgt : g ≤ t) (h0 : 0 < t) :
+/-- With `s = min 1 (D + E)` and `D ≤ s/2`, the bound `s²/4 - ts` is convex in `s`, so only
+`s = 1` and `s = 5t/6` matter. -/
+private theorem lld_low1 {t D E : ℝ} (hD : 0 ≤ D) (hD2 : D ≤ 1 / 2) (hDE : D ≤ E)
+    (hg : 5 * t / 6 ≤ D + E) (ht1 : t ≤ 6 / 5) (h0 : 0 < t) :
     1 + t + t ^ 2 / 4 + D ^ 2 - t * (D + E) ≤ 5 / 4 + t ^ 2 / 4 ∨
     1 + t + t ^ 2 / 4 + D ^ 2 - t * (D + E) ≤ 1 + t - 3 * t ^ 2 / 8 := by
-  have hq : g ^ 2 / 4 - t * g ≤ -(5 * t ^ 2 / 8) := by
-    nlinarith [mul_nonneg (by linarith : 0 ≤ g - 5 * t / 6) (by linarith : 0 ≤ t - g)]
-  have hs := mul_le_mul_of_nonneg_left hg h0.le
-  rcases le_total D (g / 2) with h | h
-  · right; nlinarith
-  · have h2 : t * (2 * D) ≤ t * (D + E) := mul_le_mul_of_nonneg_left (by linarith) h0.le
-    -- convexity in `D` on `[g/2, 1/2]`
-    by_cases hc : D ^ 2 - 2 * t * D ≤ 1 / 4 - t
-    · left; linarith
-    · right
-      have hlt : D < 1 / 2 := lt_of_le_of_ne hD2 (fun e => hc (by rw [e]; linarith))
-      have hc' : D + 1 / 2 < 2 * t := by
-        by_contra hcc
-        push Not at hcc
-        refine hc ?_
-        nlinarith [mul_nonneg (by linarith : 0 ≤ 1 / 2 - D) (by linarith : 0 ≤ D + 1 / 2 - 2 * t)]
-      nlinarith [mul_nonneg (by linarith : 0 ≤ D - g / 2) (by linarith : 0 ≤ 2 * t - D - g / 2)]
+  obtain ⟨s, hs⟩ : ∃ s, s = min 1 (D + E) := ⟨_, rfl⟩
+  have hs1 : s ≤ 1 := hs ▸ min_le_left _ _
+  have hsg : 5 * t / 6 ≤ s := hs ▸ le_min (by linarith) hg
+  have hsD : D ≤ s / 2 := by
+    have : 2 * D ≤ s := hs ▸ le_min (by linarith) (by linarith)
+    linarith
+  have h1 : t * s ≤ t * (D + E) := mul_le_mul_of_nonneg_left (hs ▸ min_le_right _ _) h0.le
+  have h2 : D ^ 2 ≤ s ^ 2 / 4 := by nlinarith
+  by_cases hc : s ^ 2 / 4 - t * s ≤ 1 / 4 - t
+  · left; linarith
+  · right
+    have hc' : s + 1 < 4 * t := by
+      by_contra hcc
+      exact hc (by nlinarith [mul_nonneg (sub_nonneg.mpr hs1) (sub_nonneg.mpr (not_lt.mp hcc))])
+    nlinarith [mul_nonneg (sub_nonneg.mpr hsg) (by linarith : 0 ≤ 4 * t - s - 5 * t / 6)]
 
 /-- (D*) in the region `D + E ≥ min 1 (r / p)`. -/
 private theorem lld_region (N : ℕ) {r m D E : ℝ} (hm : 10 ≤ m) (hr : 6 ≤ r) (hrm : r ≤ m + 2)
@@ -171,9 +171,6 @@ private theorem lld_region (N : ℕ) {r m D E : ℝ} (hm : 10 ≤ m) (hr : 6 ≤
     rw [hgdef]
     refine le_min (by linarith) ?_
     rw [le_div_iff₀ (by linarith)]; nlinarith
-  have hgt : g ≤ t := by
-    rw [hgdef, ht]
-    exact (min_le_right _ _).trans (div_le_div_of_nonneg_left (by linarith) hm0 (by linarith))
   obtain ⟨f1, f2⟩ := lld_final hm (by linarith) ht1 h0
   have hr3 : 0 < r + 3 := by linarith
   have fin : ∀ T : ℝ, (t * T ≤ 5 / 4 + t ^ 2 / 4 ∨ t * T ≤ 1 + t - 3 * t ^ 2 / 8) →
@@ -193,7 +190,7 @@ private theorem lld_region (N : ℕ) {r m D E : ℝ} (hm : 10 ≤ m) (hr : 6 ≤
     have b := lldF_le N h0 (1 + D)
     have e : t * (2 - D - E + (lldF N t (1 - D) + lldF N t (1 + D))) ≤
         1 + t + t ^ 2 / 4 + D ^ 2 - t * (D + E) := by nlinarith
-    exact (lld_low1 hD hD2 hDE hg hg1 hgt h0).imp e.trans e.trans
+    exact (lld_low1 hD hD2 hDE (hg1.trans hg) ht1 h0).imp e.trans e.trans
   · apply fin
     right
     unfold lldG2
@@ -211,22 +208,22 @@ private theorem lld_region (N : ℕ) {r m D E : ℝ} (hm : 10 ≤ m) (hr : 6 ≤
     set Fa := lldF N (t * w) (1 - D)
     set Fb := lldF N (t * w) (1 + D)
     set Fc := lldF N (t * w) (1 - E)
-    have hfrac : 1 - E + (D ^ 2 + E ^ 2) / 2 ≤ w * (1 + 3 * D ^ 2 / 5 - 2 * E / 5) := by
-      have h1 : 0 ≤ 1 + 3 * D ^ 2 / 5 - 2 * E / 5 := by nlinarith [sq_nonneg D]
-      have h2 := mul_le_mul_of_nonneg_right (by linarith : 1 - E / 6 ≤ w) h1
+    -- `E² ≤ E`, `2D² ≤ D` and `r ≥ 6`
+    have hfrac : 1 - E + (D ^ 2 + E ^ 2) / 2 ≤ w * (1 - E / 3 + 3 * D / 10) := by
+      have h2 := mul_le_mul_of_nonneg_right (by linarith : 1 - E / 6 ≤ w)
+        (by linarith : 0 ≤ 1 - E / 3 + 3 * D / 10)
       nlinarith [mul_nonneg (sub_nonneg.mpr hE) (by linarith : 0 ≤ E),
-        mul_nonneg (sub_nonneg.mpr hE) (sq_nonneg D)]
+        mul_nonneg hD (sub_nonneg.mpr hD2), mul_nonneg hD (sub_nonneg.mpr hE), sq_nonneg E]
     -- multiply by `w` and cancel
     have s1 : w * (t * ((Fa + Fb) / 2 + Fc)) ≤
-        w * (1 + 3 * D ^ 2 / 5 - 2 * E / 5 - t * (1 - E / 2) + t ^ 2 * w / 4) := by
+        w * (1 - E / 3 + 3 * D / 10 - t * (1 - E / 2) + t ^ 2 * w / 4) := by
       linarith only [a, b, c, hfrac]
     have s2 := le_of_mul_le_mul_left s1 hw0
     have s3 : t ^ 2 * w ≤ t ^ 2 := mul_le_of_le_one_right (sq_nonneg t) (by linarith)
-    have s4 : 3 * D ^ 2 / 5 - 2 * E / 5 ≤ t * D / 4 - t * E / 4 := by
-      nlinarith [mul_nonneg (sub_nonneg.mpr ht1) (sub_nonneg.mpr hDE),
-        mul_nonneg hD (sub_nonneg.mpr hD2)]
+    have s4 : 1 - E / 3 + 3 * D / 10 ≤ 1 - t * (E - D) / 4 := by
+      nlinarith [mul_nonneg (sub_nonneg.mpr ht1) (sub_nonneg.mpr hDE)]
     have s5 := mul_le_mul_of_nonneg_left (hg1.trans hg) h0.le
-    linarith only [s2, s3, mul_le_mul_of_nonneg_left s4 zero_le_one, s5]
+    linarith only [s2, s3, s4, s5]
 
 /-! ### Averages of the gaps: (B) of §7 -/
 

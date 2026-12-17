@@ -229,18 +229,16 @@ private theorem row5_3 (w : Win 420 a G T) (hl : 51 ≤ a) (hr : a ≤ 105/2) :
       G (177 + 2 * a) - G (177 + a) := by win w 1
   have h6 : G (2 * a - 66) - G (-66) + (G 243 - G (243 - 2 * a)) ≤
       G (177 + 2 * a) - G 177 := by win w 2
-  have h7 : 3 * (G 177 - G (276 - 2 * a)) ≤ G 531 - G (828 - 6 * a) := by dil w 3 0
-  have h8 : 3 * (G (144 + 2 * a) - G (6 * a - 66)) ≤
-      G (432 + 6 * a) - G (18 * a - 198) := by dil w 3 0
+  -- the Lipschitz bound for `F(486 - 6a)`
+  have h7 : G 177 - G (486 - 6 * a) ≤ 3 * (2 * a - 103) ∨ G 177 ≤ G (486 - 6 * a) := by
+    rcases le_total a (103 / 2) with h | h
+    · right; exact w.mono (by linarith)
+    · left; linarith [w.lip (x := 486 - 6 * a) (y := 177) (by linarith)]
+  rcases h7 with h7 | h7 <;>
   linarith [lo w (-66) (by linarith), lo w (243 - 4 * a) (by linarith),
     lo w (2 * a - 66) (by linarith), rf w (486 - 5 * a) (5 * a - 66) (by ring),
     rf w (177 + a) (243 - a) (by ring), rf w 243 177 (by ring),
-    rf w (6 * a - 66) (486 - 6 * a) (by ring), rf w (144 + 2 * a) (276 - 2 * a) (by ring),
-    rf w (486 - 4 * a) (4 * a - 66) (by ring), rf w (177 + 2 * a) (243 - 2 * a) (by ring),
-    rf w (828 - 6 * a) (6 * a - 408) (by ring), lo w (6 * a - 408) (by linarith),
-    rf w 531 (-111) (by ring), lo w (-111) (by linarith),
-    rf w (18 * a - 198) (618 - 18 * a) (by ring), lo w (618 - 18 * a) (by linarith),
-    rf w (432 + 6 * a) (-12 - 6 * a) (by ring), lo w (-12 - 6 * a) (by linarith)]
+    rf w (486 - 4 * a) (4 * a - 66) (by ring), rf w (177 + 2 * a) (243 - 2 * a) (by ring)]
 
 set_option maxHeartbeats 1000000 in
 private theorem row5_4 (w : Win 420 a G T) (hl : 105/2 ≤ a) (hr : a ≤ 54) :

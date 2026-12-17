@@ -173,26 +173,20 @@ theorem dense_five (h : LowRows 5 r W A l v β) (hd : 1 / 2 < l 0) (h1 : 0 < l 1
   · have R := word_le h hd 0 [2, 2] (by simp) y0 (by simpa using c0) (by simp) (by norm_num; linarith)
     norm_num at R
     have hW : 28 / 79 ≤ W := (Num.W_three h3.le (by linarith) h.env).2.2
-    rcases e0.eq_or_lt with e0 | e0
-    · rw [← e0]
-      rcases b0.eq_or_lt with b0 | b0
-      · have R' := center_cases h hd 4 1 0 (by norm_num) h1 y0 (by norm_num)
-        rw [← b0]
-        norm_num at R'
-        rcases R' with R' | R' | R' <;> linarith
-      · have R' := word_le h hd 1 [1, 2] (by simp) b0 (by simp [h1, c0]) (by simp)
-          (by norm_num; linarith)
-        norm_num at R'
-        linarith
-    · have b0 : v 1 = 0 := le_antisymm
-        (not_lt.mp fun q => no_pair h hd e0 q (by norm_num)) b0
-      have R' := word_le h hd 0 [1, 3] (by simp) y0 (by simp [h1, e0]) (by simp)
-          (by norm_num; linarith)
+    rcases b0.eq_or_lt with b0 | b0
+    · -- `Θ ≤ s + ℓ₁ + 2ℓ₂`
+      have R' := center_cases h hd 4 1 0 (by norm_num) h1 y0 (by norm_num)
+      rw [← b0]
       norm_num at R'
-      rw [b0]
+      rcases R' with R' | R' | R' <;> linarith
+    · have e0 : l 3 = 0 := le_antisymm
+        (not_lt.mp fun q => no_pair h hd q b0 (by norm_num)) e0
+      have R' := word_le h hd 1 [1, 2] (by simp) b0 (by simp [h1, c0]) (by simp)
+        (by norm_num; linarith)
+      norm_num at R'
+      rw [e0]
       linarith
 
-set_option maxHeartbeats 1000000 in
 theorem dense_seven (h : LowRows 7 r W A l v β) (hd : 1 / 2 < l 0) (h1 : 0 < l 1) :
     ∑ i ∈ Finset.range 7, (l i + v i) ≤ 7 * W := by
   have h3 := h.lt_r
@@ -296,58 +290,51 @@ theorem dense_seven (h : LowRows 7 r W A l v β) (hd : 1 / 2 < l 0) (h1 : 0 < l 
       have R := word_le h hd 0 [2, 2, 2] (by simp) y0 (by simp [c0]) (by simp)
           (by norm_num; linarith)
       norm_num at R
+      -- `s + 3ℓ₂ ≤ (6 - r)/2`, hence `r < 5` and `7W ≥ 2`
+      have hW : 2 ≤ 7 * W := by
+        rcases hb with hb | hb | hb | hb | hb <;> linarith
       rcases b0.eq_or_lt with b0 | b0
-      · rw [← b0]
-        rcases Ra with Ra | Ra | Ra <;> rcases hB with ⟨hB | hB, -⟩ | ⟨hB, hB'⟩ <;>
-          rcases hb with hb | hb | hb | hb | hb <;> linarith
+      · rw [← b0]; linarith
       · have R' := word_le h hd 1 [1, 2, 2] (by simp) b0 (by simp [h1, c0]) (by simp)
           (by norm_num; linarith)
         norm_num at R'
-        rcases Ra with Ra | Ra | Ra <;> rcases hB with ⟨hB | hB, -⟩ | ⟨hB, hB'⟩ <;>
-          rcases hb with hb | hb | hb | hb | hb <;> linarith
+        linarith
   -- at least three layers
   have R3 := word_le h hd 0 [3, 3] (by simp) y0 (by simpa using e0) (by simp)
     (by norm_num; linarith)
   norm_num at R3
   have hW : 28 / 79 ≤ W := (Num.W_three h3.le (by linarith) h.env).2.2
-  rcases f0.eq_or_lt with f0 | f0
-  · have g0 : l 5 = 0 := by linarith
-    rw [← f0, g0]
-    rcases d0.eq_or_lt with d0 | d0
-    · rw [← d0]
-      rcases b0.eq_or_lt with b0 | b0
-      · rw [← b0]
-        rcases Ra with Ra | Ra | Ra <;> rcases Rc with Rc | Rc | Rc <;> linarith
-      · have Rb := center_cases h hd 5 1 1 (by norm_num) h1 b0 (by norm_num)
-        norm_num at Rb
-        rcases Rb with Rb | Rb | Rb <;> rcases Rc with Rc | Rc | Rc <;> linarith
-    · have Rd := center_cases h hd 4 1 2 (by norm_num) h1 d0 (by norm_num)
-      norm_num at Rd
-      have R := word_le h hd 1 [2, 3] (by simp) (d0.trans_le db) (by simp [c0, e0]) (by simp)
+  rcases d0.eq_or_lt with d0 | d0
+  · -- `Θ ≤ (s + 2ℓ₃) + ℓ₂ + (ℓ₁ + v₁ + ℓ₅) < 7/3`
+    have hc : l 2 ≤ 1 / 3 := by rcases Rc with Rc | Rc | Rc <;> linarith
+    have hab : l 1 + v 1 + l 5 ≤ 1 := by
+      rcases g0.eq_or_lt with g0 | g0
+      · rw [← g0]
+        rcases b0.eq_or_lt with b0 | b0
+        · rw [← b0]
+          rcases Ra with Ra | Ra | Ra <;> linarith
+        · have Rb := center_cases h hd 5 1 1 (by norm_num) h1 b0 (by norm_num)
+          norm_num at Rb
+          rcases Rb with Rb | Rb | Rb <;> linarith
+      · have b0 : v 1 = 0 := le_antisymm
+          (not_lt.mp fun q => no_pair h hd g0 q (by norm_num)) b0
+        have R5 := word_le h hd 0 [1, 5] (by simp) y0 (by simp [h1, g0]) (by simp)
           (by norm_num; linarith)
-      norm_num at R
-      rcases Rd with Rd | Rd | Rd <;> linarith
-  · have d0 : v 2 = 0 := le_antisymm
-      (not_lt.mp fun q => no_pair h hd f0 q (by norm_num)) d0
-    have R4 := word_le h hd 0 [2, 4] (by simp) y0 (by simp [c0, f0]) (by simp)
-          (by norm_num; linarith)
-    norm_num at R4
-    rw [d0]
-    rcases g0.eq_or_lt with g0 | g0
-    · rw [← g0]
-      rcases b0.eq_or_lt with b0 | b0
-      · rw [← b0]
-        rcases Ra with Ra | Ra | Ra <;> linarith
-      · have Rb := center_cases h hd 5 1 1 (by norm_num) h1 b0 (by norm_num)
-        norm_num at Rb
-        rcases Rb with Rb | Rb | Rb <;> linarith
-    · have b0 : v 1 = 0 := le_antisymm
-        (not_lt.mp fun q => no_pair h hd g0 q (by norm_num)) b0
-      have R5 := word_le h hd 0 [1, 5] (by simp) y0 (by simp [h1, g0]) (by simp)
-          (by norm_num; linarith)
-      norm_num at R5
-      rw [b0]
-      linarith
+        norm_num at R5
+        rw [b0]
+        linarith
+    rw [← d0]
+    linarith
+  · have f0 : l 4 = 0 := le_antisymm
+      (not_lt.mp fun q => no_pair h hd q d0 (by norm_num)) f0
+    have g0 : l 5 = 0 := by linarith
+    rw [f0, g0]
+    have Rd := center_cases h hd 4 1 2 (by norm_num) h1 d0 (by norm_num)
+    norm_num at Rd
+    have R := word_le h hd 1 [2, 3] (by simp) (d0.trans_le db) (by simp [c0, e0]) (by simp)
+      (by norm_num; linarith)
+    norm_num at R
+    rcases Rd with Rd | Rd | Rd <;> linarith
 
 end SmallDense
 

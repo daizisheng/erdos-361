@@ -1,3 +1,4 @@
+import Erdos361.Paper.SafeDivisor
 import Erdos361.Paper.NumBasic
 import Erdos361.Paper.Budget
 import Erdos361.Paper.Window.Final
@@ -161,14 +162,22 @@ theorem envelope_upper_window {v : ℝ} (h1 : 1 / 3 ≤ v) (_h2 : v ≤ 1 / 2) :
   · exact le_max_of_le_left (by linarith [envelope_mono f])
   · exact le_max_of_le_right (by linarith [Num.envelope_lip (by norm_num) f])
 
-/-- Lower bounds of `S` used for `1/6 ≤ d ≤ 1/3`. -/
+/-- Lower bounds of `S` used for `1/6 ≤ d ≤ 1/3`.  Here `S(d) ≥ d/7` for `d > 1/5` and
+`S(d) ≥ d/9` for `1/6 ≤ d ≤ 1/5`. -/
 theorem envelope_mid {d : ℝ} (h1 : 1 / 6 ≤ d) (h2 : d ≤ 1 / 4) : d - 1 / 9 ≤ 4 * envelope d := by
-  have b5 := Num.envelope_bands 5 1 (by norm_num) (by norm_num)
-  have b6 := Num.envelope_bands 6 1 (by norm_num) (by norm_num)
-  norm_num at b5 b6
-  rcases le_total d (1 / 5) with h | h
-  · linarith [envelope_mono h1]
-  · linarith [envelope_mono h, Num.envelope_lip (by linarith) h2, Num.S_one_four]
+  have hd : 0 < d := by linarith
+  have key : ∀ N : ℕ, 1 / d < N + 1 → d / (N + 3) ≤ envelope d := fun N hN => by
+    refine le_trans (div_le_div_of_nonneg_left hd.le (by positivity) ?_)
+      (envelope_ge_floor hd (by linarith))
+    have : ⌊1 / d⌋₊ ≤ N := Nat.lt_succ_iff.mp ((Nat.floor_lt (by positivity)).mpr (by
+      push_cast; exact hN))
+    have : ((⌊1 / d⌋₊ : ℕ) : ℝ) ≤ N := by exact_mod_cast this
+    linarith
+  rcases le_or_gt d (1 / 5) with h | h
+  · have := key 6 (by rw [div_lt_iff₀ hd]; push_cast; linarith)
+    norm_num at this; linarith
+  · have := key 4 (by rw [div_lt_iff₀ hd]; push_cast; linarith)
+    norm_num at this; linarith
 
 theorem envelope_mid' {d : ℝ} (h1 : 1 / 4 ≤ d) (h2 : d ≤ 1 / 3) :
     3 * d / 2 - 1 / 4 ≤ 4 * envelope d ∧ 1 / 6 ≤ 4 * envelope d := by

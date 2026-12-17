@@ -151,8 +151,9 @@ theorem scalar_5 (h : LowRows 5 r W A l v β) (hs : l 0 ≤ 1 / 2)
       F_of_le (k := 4) (by linarith),
       F_of_ge (k := 5) (by linarith)]
     refine ⟨by linarith, by linarith, by linarith, by linarith, by linarith,
-      fun t hP ht ht' => ?_⟩
-    rcases e4 with ⟨-, e4⟩ | ⟨-, e4⟩ <;> rw [e4] at hP ht' ⊢ <;> linarith
+      fun t hP ht _ => ?_⟩
+    -- `F₂ > 0` forces `x < 1/3`, and then `4x + F₂ ≤ 2 - 2x`
+    rcases e4 with ⟨hx3, e4⟩ | ⟨-, e4⟩ <;> rw [e4] at hP ⊢ <;> linarith
   · norm_num at h1 h2 hW hc
     have e5 := five_facts (by linarith : 1 / 4 ≤ l 0) hs
     rw [F_of_le (k := 2) (by linarith),
@@ -259,8 +260,9 @@ theorem scalar_7 (h : LowRows 7 r W A l v β) (hs : l 0 ≤ 1 / 2)
       F_of_ge (k := 6) (by linarith),
       F_of_ge (k := 7) (by linarith)]
     refine ⟨by linarith, by linarith, by linarith, by linarith, by linarith, by linarith,
-      fun t hP ht ht' => ?_⟩
-    rcases e4 with ⟨-, e4⟩ | ⟨-, e4⟩ <;> rw [e4] at hP ht' ⊢ <;> linarith
+      fun t hP ht _ => ?_⟩
+    -- `F₂ > 0` forces `x < 1/3`, and then `6x + F₂ ≤ 2`
+    rcases e4 with ⟨hx3, e4⟩ | ⟨-, e4⟩ <;> rw [e4] at hP ⊢ <;> linarith
   · norm_num at h1 h2 hW hc
     have e5 := five_facts (by linarith : 1 / 4 ≤ l 0) hs
     rw [F_of_le (k := 2) (by linarith),
