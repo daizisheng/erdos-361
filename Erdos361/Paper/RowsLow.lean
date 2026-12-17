@@ -19,9 +19,6 @@ open CoreJiaR7Counted (L V layer)
 
 namespace Erdos361.Paper
 
-theorem vacancyPhi : VacancyPhi := fun _ _ _ _ _ _ T hC hd hg hBC hadd hBm _ hy _ =>
-  vacancy_phi hC hd hg (hy.trans_le (CoreJiaR7Counted.prefixMass_mono_set hBC _)) hBm hBC hadd hy T
-
 /-- The rows, with the vacancies `β i = (1 - μ(X_i[1])) / d`. -/
 theorem rows_of_failure {G H : Type} [AddCommGroup G] [Fintype G] [AddCommGroup H] [Fintype H]
     {π : G →+ H} (hπ : Function.Surjective π) (hp : (Nat.card π.ker).Prime) {ν : G} {d B : ℝ}
@@ -66,12 +63,12 @@ theorem rowsOfFailure : RowsOfFailure :=
 
 theorem lowRowsOfFailure : LowRowsOfFailure := by
   intro G H _ _ _ _ π hπ hp ν d B hd hd3 hP hq M hM hJ hfail
-  have hgen := labels_layer_top hπ (labels_top_of_failure vacancyPhi hP hd hd3 hM hJ hfail)
+  have hgen := labels_layer_top hπ (labels_top_of_failure hP hd hd3 hM hJ hfail)
   have hst : ¬ InMul (Nat.card π.ker) ν → stair (Nat.card π.ker) d ≤ B := fun h =>
     hP.prime _ hp (by rw [CoreJiaR7Counted.card_eq_ker_mul π hπ]; exact dvd_mul_right _ _) h
   have hR := rows_of_failure hπ hp hd (by linarith) hP.env hst hq hM hJ hfail hgen
   refine ⟨_, hR, by rw [lt_div_iff₀ hd]; linarith, fun hA _ _ _ => ?_⟩
-  exact row_short_low vacancyPhi hp hM hd hA hgen ((div_pos_iff_of_pos_right hd).mp hR.v0)
+  exact row_short_low hp hM hd hA hgen ((div_pos_iff_of_pos_right hd).mp hR.v0)
 
 end Erdos361.Paper
 end

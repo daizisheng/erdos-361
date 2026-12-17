@@ -1,4 +1,4 @@
-import Erdos361.Paper.Defs
+import Erdos361.Paper.SafeDivisor
 import Erdos361.W0.CentralFilling
 
 /-!
@@ -131,181 +131,25 @@ end Centre
 section Divisor
 variable {Q : Type*} [Fintype Q] [AddCommGroup Q]
 
-private theorem sum_range_succ_cast (J : ℕ) (x : ℝ) :
-    ∑ j ∈ Finset.range J, (((j : ℝ) + 1) * x) = x * (J * (J + 1)) / 2 := by
-  induction J with
-  | zero => simp
-  | succ J ih =>
-    rw [Finset.sum_range_succ, ih]
-    push_cast
-    ring
-
-private theorem sum_min_lower (ρ x : ℝ) (_hρ : 0 ≤ ρ) (J : ℕ)
-    (hJ2 : ∀ j : ℕ, j < J → ((j : ℝ) + 1) * x ≤ ρ) :
-    ∀ k : ℕ, J ≤ k → (∀ j : ℕ, J ≤ j → j < k → ρ ≤ ((j : ℝ) + 1) * x) →
-      x * (J * (J + 1)) / 2 + ((k : ℝ) - J) * ρ ≤
-        ∑ j ∈ Finset.range k, min ρ (((j : ℝ) + 1) * x) := by
-  intro k hk
-  induction k, hk using Nat.le_induction with
-  | base =>
-    intro _
-    have he : ∑ j ∈ Finset.range J, min ρ (((j : ℝ) + 1) * x) =
-        ∑ j ∈ Finset.range J, (((j : ℝ) + 1) * x) := by
-      refine Finset.sum_congr rfl fun j hj => ?_
-      exact min_eq_right (hJ2 j (Finset.mem_range.mp hj))
-    rw [he, sum_range_succ_cast]
-    simp
-  | succ k hk ih =>
-    intro hstep
-    have h1 := ih (fun j hj1 hj2 => hstep j hj1 (by omega))
-    have h2 : ρ ≤ min ρ (((k : ℝ) + 1) * x) :=
-      le_min le_rfl (hstep k hk (by omega))
-    rw [Finset.sum_range_succ]
-    push_cast
-    linarith
-
 /-- **Formula (2)**, generating case: a relative source `C` missing the point `(T, α)` has a
-bounded prefix mass at every positive cutoff `v`. -/
+bounded prefix mass at every positive cutoff `v`.  This is `joint_divisor` with `J = C`. -/
 theorem divisor_bound_top {C : Q → Set ℝ} (hC : RelSource C) {α : Q} {v T : ℝ} (hv : 0 < v)
     (hT : 0 ≤ T) (hTC : T ∉ C α) (hgen : Shortcut.W8UP.labels C v = ⊤) :
     ∃ k : ℕ, 1 ≤ k ∧ prefixMass C v ≤ (2 * (k : ℝ) * v - T) / (k * (k + 1)) := by
-  classical
-  have : Nonempty Q := ⟨0⟩
-  set x := prefixMass C v with hxdef
-  -- the trivial case: a large `k` makes the right-hand side nonnegative
-  have htriv : x ≤ 0 → ∃ k : ℕ, 1 ≤ k ∧ x ≤ (2 * (k : ℝ) * v - T) / (k * (k + 1)) := by
-    intro hx0
-    obtain ⟨k, hk⟩ := exists_nat_ge (T / v + 1)
-    refine ⟨k + 1, by omega, ?_⟩
-    have hk1 : T / v ≤ (k : ℝ) := by linarith
-    rw [div_le_iff₀ hv] at hk1
-    have hpos : (0 : ℝ) < ((k + 1 : ℕ) : ℝ) * (((k + 1 : ℕ) : ℝ) + 1) := by positivity
-    refine hx0.trans (div_nonneg ?_ hpos.le)
-    have : (k : ℝ) ≤ ((k + 1 : ℕ) : ℝ) := by push_cast; linarith
-    nlinarith
-  rcases le_or_gt x 0 with hx0 | hx0
-  · exact htriv hx0
-  -- the maximal time of the truncation
-  have hTc : IsCompact (⋃ q, C q ∩ Icc 0 v) :=
-    isCompact_iUnion fun q => isCompact_Icc.inter_left (hC.closed q)
-  obtain ⟨ρ, hρm, hρmax⟩ := hTc.exists_isGreatest
-    ⟨0, mem_iUnion.mpr ⟨0, hC.origin, le_rfl, hv.le⟩⟩
-  obtain ⟨σ, hσ, hρ0, hρv⟩ := mem_iUnion.mp hρm
-  set E : Q → Set ℝ := fun q => C q ∩ Icc 0 v with hE
-  have hEρ : ∀ q, E q ⊆ Icc 0 ρ := fun q y hy => ⟨hy.2.1, hρmax (mem_iUnion.mpr ⟨q, hy⟩)⟩
-  have hxE : mass E = x := rfl
-  have hxρ : x ≤ ρ := by
-    have h1 : prefixMass C v ≤ prefixMass E ρ := by
-      unfold prefixMass intervalMass
-      refine div_le_div_of_nonneg_right (Finset.sum_le_sum fun g _ => ?_) (Nat.cast_nonneg _)
-      exact ENNReal.toReal_mono (CoreJia.intervalMass_finite _ _)
-        (measure_mono fun y hy => ⟨hy, hEρ g hy⟩)
-    exact h1.trans (prefixMass_le_self E hρ0)
-  have hρpos : 0 < ρ := lt_of_lt_of_le hx0 hxρ
-  -- growth of repeated sums
-  have hinc := fun k => CoreJia.MultiSourceGrowth.repeated_increment hρpos E
-    (fun q => isCompact_Icc.inter_left (hC.closed q)) hEρ ⟨hC.origin, le_rfl, hv.le⟩
-    (σ := σ) ⟨hσ, hρ0, hρv⟩ hgen k
-  have hm0 : ∀ A : Q → Set ℝ, 0 ≤ mass A := fun A =>
-    div_nonneg (Finset.sum_nonneg fun _ _ => ENNReal.toReal_nonneg) (Nat.cast_nonneg _)
-  have hgrow : ∀ k : ℕ, ∑ j ∈ Finset.range k, min ρ (((j : ℝ) + 1) * x) ≤
-      mass (CoreJia.MultiSourceAlgebra.sumFamilies (List.replicate k E)) := by
-    intro k
-    induction k with
-    | zero => simpa using hm0 _
-    | succ k ih =>
-      have h := hinc k
-      rw [hxE] at h
-      have hcast : (((k + 1 : ℕ)) : ℝ) * x = ((k : ℝ) + 1) * x := by push_cast; ring
-      rw [hcast] at h
-      rw [Finset.sum_range_succ]
-      linarith
-  -- sums of `k` points of `E` stay inside `C` before time `k ρ`
-  have hsub : ∀ k : ℕ, ∀ q, CoreJia.MultiSourceAlgebra.sumFamilies (List.replicate k E) q ⊆
-      C q ∩ Icc 0 ((k : ℝ) * ρ) := by
-    intro k
-    induction k with
-    | zero =>
-      intro q y hy
-      simp only [List.replicate_zero, CoreJia.MultiSourceAlgebra.sumFamilies] at hy
-      split_ifs at hy with hq
-      · subst hq
-        rw [mem_singleton_iff] at hy
-        subst hy
-        exact ⟨hC.origin, by simp⟩
-      · exact absurd hy (notMem_empty y)
-    | succ k ih =>
-      intro q y hy
-      rw [List.replicate_succ] at hy
-      obtain ⟨g, z, hz, w, hw, hzw⟩ := mem_iUnion.mp hy
-      have hzw' : z + w = y := hzw
-      subst hzw'
-      have hw' := ih _ hw
-      have hz' := hEρ g hz
-      refine ⟨?_, add_nonneg hz'.1 hw'.2.1, ?_⟩
-      · have := hC.additive _ _ _ _ hz.1 hw'.1
-        rwa [add_sub_cancel] at this
-      · push_cast
-        linarith [hz'.2, hw'.2.2]
-  have hmassle : ∀ k : ℕ, mass (CoreJia.MultiSourceAlgebra.sumFamilies (List.replicate k E)) ≤
-      prefixMass C ((k : ℝ) * ρ) := by
-    intro k
-    unfold mass prefixMass intervalMass
-    refine div_le_div_of_nonneg_right (Finset.sum_le_sum fun g _ => ?_) (Nat.cast_nonneg _)
-    exact ENNReal.toReal_mono (CoreJia.intervalMass_finite _ _) (measure_mono (hsub k g))
-  -- the hole halves the mass before `T`
-  have hhalf : prefixMass C T ≤ T / 2 := by
-    have h := reflect_pair (X := C) (Y := C) (fun q => (hC.closed q).measurableSet)
-      (fun q => (hC.closed q).measurableSet) hT α
-      (fun h a b ha hb _ _ hab => by
-        have := hC.additive _ _ _ _ ha hb
-        rw [show h + (α - h) = α by abel, hab] at this
-        exact hTC this)
-    linarith
-  -- the two indices
-  obtain ⟨k₀, hk₀⟩ := exists_nat_ge (T / ρ)
-  have hk₀ρ : T ≤ ((k₀ + 1 : ℕ) : ℝ) * ρ := by
-    rw [div_le_iff₀ hρpos] at hk₀
+  rcases le_or_gt (prefixMass C v) 0 with hx0 | hx0
+  · -- no mass: a large `k` makes the right-hand side nonnegative
+    obtain ⟨k, hk⟩ := exists_nat_ge (T / v)
+    rw [div_le_iff₀ hv] at hk
+    refine ⟨k + 1, by omega, hx0.trans (div_nonneg ?_ (by positivity))⟩
+    have := mul_nonneg (Nat.cast_nonneg (α := ℝ) k) hv.le
     push_cast
-    nlinarith
-  set J : ℕ := ⌊ρ / x⌋₊ with hJdef
-  have hJ1 : 1 ≤ J := by
-    rw [hJdef, Nat.one_le_floor_iff]
-    · exact (one_le_div hx0).mpr hxρ
-  have hJle : ∀ j : ℕ, j < J → ((j : ℝ) + 1) * x ≤ ρ := by
-    intro j hj
-    have h1 : ((j : ℝ) + 1) ≤ (J : ℝ) := by exact_mod_cast hj
-    have h2 : (J : ℝ) ≤ ρ / x := Nat.floor_le (by positivity)
-    rw [le_div_iff₀ hx0] at h2
-    nlinarith
-  have hJgt : ∀ j : ℕ, J ≤ j → ρ ≤ ((j : ℝ) + 1) * x := by
-    intro j hj
-    have h1 : ρ / x < (J : ℝ) + 1 := Nat.lt_floor_add_one _
-    rw [div_lt_iff₀ hx0] at h1
-    have h2 : (J : ℝ) ≤ (j : ℝ) := by exact_mod_cast hj
-    nlinarith
-  set K : ℕ := min (k₀ + 1) J with hKdef
-  have hK1 : 1 ≤ K := by omega
-  have hKk : K ≤ k₀ + 1 := by omega
-  have hkey : x * (K * (K + 1)) / 2 + (((k₀ + 1 : ℕ) : ℝ) - K) * ρ ≤
-      ((k₀ + 1 : ℕ) : ℝ) * ρ - T / 2 := by
-    have h1 := sum_min_lower ρ x hρpos.le K (fun j hj => hJle j (by omega)) (k₀ + 1) hKk
-      (fun j hj1 hj2 => hJgt j (by omega))
-    have h2 := hgrow (k₀ + 1)
-    have h3 := hmassle (k₀ + 1)
-    have h4 := CoreJia.prefixMass_increment C hk₀ρ
     linarith
-  have hKρ : x * (K * (K + 1)) / 2 ≤ (K : ℝ) * ρ - T / 2 := by
-    have hKk' : (K : ℝ) ≤ ((k₀ + 1 : ℕ) : ℝ) := by exact_mod_cast hKk
-    nlinarith
-  refine ⟨K, hK1, ?_⟩
-  have hKpos : (0 : ℝ) < (K : ℝ) * ((K : ℝ) + 1) := by
-    have : (1 : ℝ) ≤ (K : ℝ) := by exact_mod_cast hK1
-    nlinarith
-  rw [le_div_iff₀ hKpos]
-  have hρv' : ρ ≤ v := hρv
-  have hKnn : (0 : ℝ) ≤ (K : ℝ) := Nat.cast_nonneg _
-  nlinarith
+  -- every point of `C` is safe for a point outside `C`
+  obtain ⟨k, hk, h⟩ := joint_divisor (J := C) hC hv hT (fun q => (hC.closed q).measurableSet)
+    (fun _ => subset_rfl) hC.additive (η := α) (fun g s hs hc => hTC (by
+      have := hC.additive _ _ _ _ hs hc
+      rwa [add_sub_cancel, add_sub_cancel] at this)) hx0 hgen
+  exact ⟨k, hk, by linarith⟩
 
 /-- **Formula (2)**: either the labels miss `α` (and the index bound applies, the index of a
 proper subgroup being at least five for orders prime to six), or the divisor bound holds. -/

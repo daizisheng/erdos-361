@@ -95,27 +95,6 @@ theorem restrict_admissible {Ω : G → Set ℝ} {ν : G} (hΩ : TargetAdmissibl
   exact ⟨fun g t ht => hΩ.nonnegative g t ht,fun g => hΩ.closed g,
     hΩ.origin,fun g h s t hs ht => hΩ.additive g h s t hs ht,hΩ.avoids⟩
 
-/-- Normalization change for actual prefixes supported in H. -/
-theorem restrict_mass {Ω : G → Set ℝ} (H : AddSubgroup G)
-    [Fintype H] {d : ℝ} (hs : ∀ g, (Ω g ∩ Icc 0 d).Nonempty → g∈H) :
-    prefixMass Ω d = (Fintype.card H:ℝ)/(Fintype.card G:ℝ)*
-      prefixMass (fun g : H => Ω g) d := by
-  classical
-  have hz : ∀ g, g∉H → intervalMass (Ω g) d=0 := by
-    intro g hg
-    have he : Ω g ∩ Icc 0 d=∅ := Set.eq_empty_iff_forall_notMem.mpr (fun t ht => hg (hs g ⟨t,ht⟩))
-    simp [intervalMass,he]
-  have he : (∑ g : G, intervalMass (Ω g) d) = ∑ g : H, intervalMass (Ω g) d := by
-    have hh := Fintype.sum_subtype_add_sum_subtype (fun g : G => g∈H) (fun g => intervalMass (Ω g) d)
-    have hh0 : (∑ g : {g : G // g∉H}, intervalMass (Ω g) d)=0 :=
-      Finset.sum_eq_zero (fun g _ => hz g g.2)
-    rw [hh0,add_zero] at hh
-    exact hh.symm.trans (Finset.sum_congr (by ext; simp) (by intros; rfl))
-  unfold prefixMass
-  rw [he]
-  have hn : (Fintype.card H:ℝ)≠0 := by exact_mod_cast Fintype.card_ne_zero
-  field_simp
-
 /-- A genuine target in the actual generated prefix support has one-third density. -/
 theorem target_in_support_bound {Ω : G → Set ℝ} {ν : G} (hΩ : TargetAdmissible Ω ν)
     {d : ℝ} (hd : 0<d) (hd2 : d ≤ 1/2)
@@ -134,23 +113,6 @@ theorem target_in_support_bound {Ω : G → Set ℝ} {ν : G} (hΩ : TargetAdmis
     (div_le_one (by exact_mod_cast Fintype.card_pos)).mpr hcard
   exact (mul_le_mul_of_nonneg_left hb (by positivity)).trans
     ((mul_le_mul_of_nonneg_right hratio (by linarith : 0 ≤ d/3)).trans_eq (one_mul _))
-
-/-- Source capacity in any actual support subgroup, retaining the original denominator. -/
-theorem support_capacity {Ω : G → Set ℝ} (H : AddSubgroup G)
-    {d : ℝ} (hd : 0 ≤ d) (hs : ∀ g, (Ω g ∩ Icc 0 d).Nonempty → g∈H) :
-    prefixMass Ω d ≤ d/(H.index:ℝ) := by
-  classical
-  letI : Fintype H := Fintype.ofFinite H
-  have hn : (Fintype.card G:ℝ)≠0 := by exact_mod_cast Fintype.card_ne_zero
-  have hi : H.index≠0 := H.index_ne_zero_of_finite
-  have hi' : (H.index:ℝ)≠0 := by exact_mod_cast hi
-  have hc : (Fintype.card H:ℝ)*(H.index:ℝ)=(Fintype.card G:ℝ) := by
-    exact_mod_cast (by simpa [Nat.card_eq_fintype_card] using H.card_mul_index)
-  rw [restrict_mass H hs]
-  calc (Fintype.card H:ℝ)/(Fintype.card G:ℝ)*prefixMass (fun g : H => Ω g) d
-      ≤ (Fintype.card H:ℝ)/(Fintype.card G:ℝ)*d :=
-        mul_le_mul_of_nonneg_left (prefixMass_le _ hd) (by positivity)
-    _ = d/(H.index:ℝ) := by field_simp; nlinarith
 
 /-- Index two subgroups contain every double. -/
 theorem double_mem_index_two (H : AddSubgroup G) (hH : H.index=2) (g : G) : 2 • g∈H := by

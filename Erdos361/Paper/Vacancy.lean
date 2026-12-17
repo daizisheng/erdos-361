@@ -17,7 +17,6 @@ noncomputable section
 open Set MeasureTheory
 open Erdos361.Final Erdos361.W0Contract
 open CoreJia.RealFiniteGrowth (mass)
-open CoreJia.MultiSourceAlgebra (sumFamilies)
 open CoreJiaR7 (RelSource safe)
 open CoreJiaR7Counted
 
@@ -82,76 +81,6 @@ theorem vacancy_mono (D : Q → Set ℝ) {s t : ℝ} (h : s ≤ t) :
   have _ : Nonempty Q := ⟨0⟩
   linarith [CoreJia.prefixMass_increment D h]
 
-omit [AddCommGroup Q] in
-private theorem mass_le_prefix {K B : Q → Set ℝ} {t : ℝ} (h : ∀ q, K q ⊆ B q ∩ Icc 0 t) :
-    mass K ≤ prefixMass B t := by
-  unfold mass prefixMass intervalMass
-  exact div_le_div_of_nonneg_right (Finset.sum_le_sum fun g _ =>
-    ENNReal.toReal_mono (CoreJia.intervalMass_finite _ _) (measure_mono (h g))) (Nat.cast_nonneg _)
-
-omit [Fintype Q] in
-private theorem sums_absorb [DecidableEq Q] {B E K : Q → Set ℝ} {ρ : ℝ}
-    (hadd : ∀ g h s t, s ∈ B g → t ∈ E h → s + t ∈ B (g + h))
-    (hE : ∀ q, E q ⊆ Icc 0 ρ) (hK : ∀ q, K q ⊆ B q ∩ Icc 0 ρ) (k : ℕ) :
-    ∀ q, sumFamilies (List.replicate k E ++ [K]) q ⊆ B q ∩ Icc 0 (((k + 1 : ℕ) : ℝ) * ρ) := by
-  induction k with
-  | zero =>
-    intro q x hx
-    obtain ⟨g, y, hy, z, hz, hyz⟩ := mem_iUnion.mp hx
-    have hyz' : y + z = x := hyz
-    subst hyz'
-    simp only [sumFamilies] at hz
-    split_ifs at hz with hq
-    · rw [mem_singleton_iff] at hz
-      obtain rfl : q = g := sub_eq_zero.mp hq
-      subst hz
-      simpa using hK _ hy
-    · exact absurd hz (notMem_empty z)
-  | succ k ih =>
-    intro q x hx
-    rw [List.replicate_succ, List.cons_append] at hx
-    obtain ⟨g, y, hy, z, hz, hyz⟩ := mem_iUnion.mp hx
-    have hyz' : y + z = x := hyz
-    subst hyz'
-    have hz' := ih _ hz
-    have hy' := hE g hy
-    refine ⟨?_, add_nonneg hy'.1 hz'.2.1, ?_⟩
-    · have := hadd _ _ _ _ hz'.1 hy
-      rwa [sub_add_cancel, add_comm] at this
-    · have h1 := hy'.2
-      have h2 := hz'.2.2
-      push_cast at h2 ⊢
-      linarith
-
-/-- The growth estimate behind (1), with the true maximal time `ρ` of `C[d]` already relaxed to
-`d`, for a compact part `K` of `B[d]`. -/
-private theorem growth_sum [DecidableEq Q] {E K : Q → Set ℝ} {ρ d : ℝ} (hρ : 0 < ρ) (hρd : ρ ≤ d)
-    (hEc : ∀ q, IsCompact (E q)) (hKc : ∀ q, IsCompact (K q)) (hE : ∀ q, E q ⊆ Icc 0 ρ)
-    (hK : ∀ q, K q ⊆ Icc 0 ρ) (h0 : (0 : ℝ) ∈ E 0) {σ : Q} (hσ : ρ ∈ E σ)
-    (hgen : AddSubgroup.closure {q | (E q).Nonempty} = ⊤) (hne : ∃ q, (K q).Nonempty) (k : ℕ) :
-    ((k + 1 : ℕ) : ℝ) * ρ - mass (sumFamilies (List.replicate k E ++ [K])) ≤
-      ∑ j ∈ Finset.range (k + 1), max 0 (d - mass K - j * mass E) := by
-  induction k with
-  | zero =>
-    have h1 : mass (sumFamilies [K]) = mass K := by
-      rw [CoreJia.MultiSourceAlgebra.sumFamilies_singleton]
-    have h2 := le_max_right 0 (d - mass K)
-    simp only [List.replicate_zero, List.nil_append, zero_add, Finset.sum_range_one,
-      Nat.cast_one, Nat.cast_zero, one_mul, zero_mul, sub_zero]
-    linarith
-  | succ k ih =>
-    have h := CoreJia.MultiSourceGrowth.mixed_repeated_increment hρ E K hEc hKc hE hK h0 hσ hgen
-      hne k
-    rw [Finset.sum_range_succ]
-    have h3 : ρ - min ρ (mass K + ((k + 1 : ℕ) : ℝ) * mass E) ≤
-        max 0 (d - mass K - ((k + 1 : ℕ) : ℝ) * mass E) := by
-      rcases min_cases ρ (mass K + ((k + 1 : ℕ) : ℝ) * mass E) with ⟨e, _⟩ | ⟨e, _⟩ <;> rw [e]
-      · simp
-      · exact le_max_of_le_right (by linarith)
-    have e : ((k + 1 + 1 : ℕ) : ℝ) * ρ = ((k + 1 : ℕ) : ℝ) * ρ + ρ := by push_cast; ring
-    rw [e]
-    linarith
-
 /-- **Formula (1)** of §4. -/
 theorem vacancy_phi {C B : Q → Set ℝ} (hC : RelSource C) {d : ℝ} (hd : 0 < d)
     (hgen : Shortcut.W8UP.labels C d = ⊤) (hx : 0 < prefixMass C d)
@@ -159,54 +88,28 @@ theorem vacancy_phi {C B : Q → Set ℝ} (hC : RelSource C) {d : ℝ} (hd : 0 <
     (hadd : ∀ g h s t, s ∈ B g → t ∈ C h → s + t ∈ B (g + h))
     (hy : 0 < prefixMass B d) (T : ℝ) :
     T - prefixMass B T ≤ d * Phi (prefixMass C d / d) (1 - prefixMass B d / d) := by
-  classical
-  have _ : Nonempty Q := ⟨0⟩
-  have hTc : IsCompact (⋃ q, C q ∩ Icc 0 d) :=
-    isCompact_iUnion fun q => isCompact_Icc.inter_left (hC.closed q)
-  obtain ⟨ρ, hρm, hρ⟩ := hTc.exists_isGreatest
-    ⟨0, mem_iUnion.mpr ⟨0, hC.origin, le_rfl, hd.le⟩⟩
-  obtain ⟨σ, hσ, hρ0, hρd⟩ := mem_iUnion.mp hρm
-  set E : Q → Set ℝ := fun q => C q ∩ Icc 0 d with hE
-  have hEρ : ∀ q, E q ⊆ Icc 0 ρ := fun q x hx => ⟨hx.2.1, hρ (mem_iUnion.mpr ⟨q, hx⟩)⟩
-  have hxE : mass E = prefixMass C d := rfl
-  have hρpos : 0 < ρ := by
-    have h1 : mass E ≤ prefixMass C ρ := mass_le_prefix fun q x hx => ⟨hx.1, hEρ q hx⟩
-    linarith [prefixMass_le_self C hρ0]
-  obtain ⟨k, hk⟩ := exists_nat_ge (T / ρ)
-  have hkT : T ≤ ((k + 1 : ℕ) : ℝ) * ρ := by
-    rw [div_le_iff₀ hρpos] at hk
-    push_cast
-    linarith
+  obtain ⟨n, hn⟩ := CoreJia.Deficit.deficit_le_sum hC.origin hC.closed hd hgen hx hBC hadd T
   set x := prefixMass C d with hxdef
   set y := prefixMass B d with hydef
-  -- the estimate with an error `(k+1) ε`
-  have key : ∀ ε, 0 < ε → ε < y → T - prefixMass B T ≤
-      ∑ j ∈ Finset.range (k + 1), max 0 (d - y - j * x) + ((k + 1 : ℕ) : ℝ) * ε := by
-    intro ε hε hεy
+  -- compact inner approximations of `B[d]`
+  have hlim : T - prefixMass B T ≤ ∑ j ∈ Finset.range n, max 0 (d - y - j * x) := by
+    refine le_of_forall_pos_le_add fun δ hδ => ?_
+    obtain ⟨ε, hε, hεy, hεδ⟩ : ∃ ε > 0, ε < y ∧ n * ε ≤ δ := by
+      have hn1 : (0 : ℝ) < n + 1 := by positivity
+      refine ⟨min (δ / (n + 1)) (y / 2), lt_min (by positivity) (by linarith),
+        (min_le_right _ _).trans_lt (by linarith), ?_⟩
+      have h1 := mul_le_mul_of_nonneg_left (min_le_left (δ / (n + 1)) (y / 2)) hn1.le
+      rw [mul_div_cancel₀ _ hn1.ne'] at h1
+      have h2 : 0 < min (δ / ((n : ℝ) + 1)) (y / 2) := lt_min (by positivity) (by linarith)
+      linarith
     obtain ⟨K, hKB, hKc, hKm⟩ := inner_compact hBm d hε
-    have hKρ : ∀ q, K q ⊆ Icc 0 ρ := fun q t ht => hEρ q ⟨hBC q (hKB q ht).1, (hKB q ht).2⟩
-    have hne : ∃ q, (K q).Nonempty := exists_nonempty_of_mass_pos (by linarith)
-    have h1 := growth_sum hρpos hρd (fun q => isCompact_Icc.inter_left (hC.closed q)) hKc hEρ hKρ
-      ⟨hC.origin, le_rfl, hd.le⟩ (σ := σ) ⟨hσ, hρ0, hρd⟩ hgen hne k
-    have h2 := mass_le_prefix (sums_absorb (B := B) (E := E) (K := K)
-      (fun g h s t hs ht => hadd g h s t hs ht.1) hEρ
-      (fun q t ht => ⟨(hKB q ht).1, hKρ q ht⟩) k)
-    have h3 := vacancy_mono B hkT
-    have h4 : ∑ j ∈ Finset.range (k + 1), max 0 (d - mass K - j * mass E) ≤
-        ∑ j ∈ Finset.range (k + 1), (max 0 (d - y - j * x) + ε) := by
+    refine (hn K hKc hKB (exists_nonempty_of_mass_pos (by linarith))).trans ?_
+    have h4 : ∑ j ∈ Finset.range n, max 0 (d - mass K - j * x) ≤
+        ∑ j ∈ Finset.range n, (max 0 (d - y - j * x) + ε) := by
       refine Finset.sum_le_sum fun j _ => max_le ?_ ?_
       · linarith [le_max_left 0 (d - y - j * x)]
-      · rw [hxE]
-        linarith [le_max_right 0 (d - y - j * x)]
+      · linarith [le_max_right 0 (d - y - j * x)]
     rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul] at h4
-    linarith
-  have hlim : T - prefixMass B T ≤ ∑ j ∈ Finset.range (k + 1), max 0 (d - y - j * x) := by
-    refine le_of_forall_pos_le_add fun δ hδ => ?_
-    have hk0 : (0 : ℝ) < ((k + 1 : ℕ) : ℝ) := by positivity
-    have h := key (min (δ / ((k + 1 : ℕ) : ℝ)) (y / 2)) (lt_min (by positivity) (by linarith))
-      (lt_of_le_of_lt (min_le_right _ _) (by linarith))
-    have h5 := mul_le_mul_of_nonneg_left (min_le_left (δ / ((k + 1 : ℕ) : ℝ)) (y / 2)) hk0.le
-    rw [mul_div_cancel₀ _ hk0.ne'] at h5
     linarith
   refine hlim.trans ?_
   rw [sum_scale hd, sub_div, div_self hd.ne']

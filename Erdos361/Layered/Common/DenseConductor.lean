@@ -1,19 +1,65 @@
-import Erdos361.Layered.Common.ActualConductor
-import Erdos361.W0.Foundations
-import Mathlib.Topology.Order.Monotone
--- cj_merge: transitive imports that the original version of a replaced module brought
+import Erdos361.Layered.Common.Deficit
 
-@[expose] public section
+/-!
+# The half-density ray
 
+* `prefix_positive_point`: a family of positive prefix mass has a point of positive time;
+* `CoreJiaOrdinaryThird.restrict_mass`, `support_capacity`: the mass of a prefix whose labels lie in
+  a subgroup;
+* `ray_of_strict_half_density`: if `μ(D;d) > d/2`, then `D` is full from `2(d - μ(D;d))` on.  The
+  labels of `D[d]` generate the group, so the deficit bound applies and gives `t - μ(D;t) ≤ d - μ(D;d)`
+  for every `t`; a missing point of time `t` would give `t/2 ≤ d - μ(D;d)`.
+-/
 
-/-! The strict-half-density conductor, with no external price-bank input.
-The half-density case with an actual positive minimum is also included. -/
 noncomputable section
 open Set MeasureTheory
-open scoped BigOperators Pointwise
-namespace CoreJia.DenseConductor
 open Erdos361.W0Contract Erdos361.W0Foundations
-open CoreJia.RealFiniteGrowth CoreJia.ActualConductor
+
+namespace CoreJiaOrdinaryThird
+variable {G : Type*} [Fintype G] [AddCommGroup G]
+
+/-- Normalization change for actual prefixes supported in H. -/
+theorem restrict_mass {Ω : G → Set ℝ} (H : AddSubgroup G)
+    [Fintype H] {d : ℝ} (hs : ∀ g, (Ω g ∩ Icc 0 d).Nonempty → g∈H) :
+    prefixMass Ω d = (Fintype.card H:ℝ)/(Fintype.card G:ℝ)*
+      prefixMass (fun g : H => Ω g) d := by
+  classical
+  have hz : ∀ g, g∉H → intervalMass (Ω g) d=0 := by
+    intro g hg
+    have he : Ω g ∩ Icc 0 d=∅ := Set.eq_empty_iff_forall_notMem.mpr (fun t ht => hg (hs g ⟨t,ht⟩))
+    simp [intervalMass,he]
+  have he : (∑ g : G, intervalMass (Ω g) d) = ∑ g : H, intervalMass (Ω g) d := by
+    have hh := Fintype.sum_subtype_add_sum_subtype (fun g : G => g∈H) (fun g => intervalMass (Ω g) d)
+    have hh0 : (∑ g : {g : G // g∉H}, intervalMass (Ω g) d)=0 :=
+      Finset.sum_eq_zero (fun g _ => hz g g.2)
+    rw [hh0,add_zero] at hh
+    exact hh.symm.trans (Finset.sum_congr (by ext; simp) (by intros; rfl))
+  unfold prefixMass
+  rw [he]
+  have hn : (Fintype.card H:ℝ)≠0 := by exact_mod_cast Fintype.card_ne_zero
+  field_simp
+
+/-- Source capacity in any actual support subgroup, retaining the original denominator. -/
+theorem support_capacity {Ω : G → Set ℝ} (H : AddSubgroup G)
+    {d : ℝ} (hd : 0 ≤ d) (hs : ∀ g, (Ω g ∩ Icc 0 d).Nonempty → g∈H) :
+    prefixMass Ω d ≤ d/(H.index:ℝ) := by
+  classical
+  letI : Fintype H := Fintype.ofFinite H
+  have hn : (Fintype.card G:ℝ)≠0 := by exact_mod_cast Fintype.card_ne_zero
+  have hi : H.index≠0 := H.index_ne_zero_of_finite
+  have hi' : (H.index:ℝ)≠0 := by exact_mod_cast hi
+  have hc : (Fintype.card H:ℝ)*(H.index:ℝ)=(Fintype.card G:ℝ) := by
+    exact_mod_cast (by simpa [Nat.card_eq_fintype_card] using H.card_mul_index)
+  rw [restrict_mass H hs]
+  calc (Fintype.card H:ℝ)/(Fintype.card G:ℝ)*prefixMass (fun g : H => Ω g) d
+      ≤ (Fintype.card H:ℝ)/(Fintype.card G:ℝ)*d :=
+        mul_le_mul_of_nonneg_left (prefixMass_le _ hd) (by positivity)
+    _ = d/(H.index:ℝ) := by field_simp; nlinarith
+
+end CoreJiaOrdinaryThird
+
+namespace CoreJia.DenseConductor
+open CoreJia.RealFiniteGrowth
 variable {Q : Type*} [Fintype Q]
 
 /-- Positive original prefix mass has a genuine positive-time source. -/
@@ -34,104 +80,51 @@ theorem prefix_positive_point (D : Q → Set ℝ) {d : ℝ}
   have : prefixMass D d = 0 := by simp [prefixMass, hz]
   linarith
 
-/-- Finite closed fibres with some positive source have either arbitrarily
-small positive clocks or an attained global positive minimum. -/
-theorem small_clocks_or_minimum (D : Q → Set ℝ)
-    (hclosed : ∀ q, IsClosed (D q))
-    (hpositive : ∃ (g : Q) (t : ℝ), 0 < t ∧ t ∈ D g) :
-    (∀ ε : ℝ, 0 < ε → ∃ (g : Q) (t : ℝ), 0 < t ∧ t < ε ∧ t ∈ D g) ∨
-    ∃ (a : ℝ) (g : Q), 0 < a ∧ a ∈ D g ∧
-      ∀ (h : Q) (t : ℝ), t ∈ D h → 0 < t → a ≤ t := by
-  classical
-  by_cases hsmall : ∀ ε : ℝ, 0 < ε →
-      ∃ (g : Q) (t : ℝ), 0 < t ∧ t < ε ∧ t ∈ D g
-  · exact Or.inl hsmall
-  · right
-    push Not at hsmall
-    obtain ⟨ε, hε, he⟩ := hsmall
-    have hbound (g : Q) (t : ℝ) (ht : t ∈ D g) (ht0 : 0 < t) : ε ≤ t := by
-      by_contra hn
-      exact he g t ht0 (lt_of_not_ge hn) ht
-    let S : Set ℝ := (⋃ g : Q, D g) ∩ Ici ε
-    have hc : IsClosed S := (isClosed_iUnion_of_finite hclosed).inter isClosed_Ici
-    obtain ⟨g, t, ht0, ht⟩ := hpositive
-    have hn : S.Nonempty := ⟨t, Set.mem_iUnion.mpr ⟨g, ht⟩, hbound g t ht ht0⟩
-    have hbelow : BddBelow S := ⟨ε, fun _ h => h.2⟩
-    have hm := hc.isLeast_csInf hn hbelow
-    obtain ⟨g0, hg0⟩ := Set.mem_iUnion.mp hm.1.1
-    refine ⟨sInf S, g0, hε.trans_le hm.1.2, hg0, ?_⟩
-    intro h u hu hu0
-    exact hm.2 ⟨Set.mem_iUnion.mpr ⟨h, hu⟩, hbound h u hu hu0⟩
-
-/-- Passing to a positive-minimum source preserves the exact original prefix
-mass. The original zero-time points are not removed from D. -/
-theorem positive_minimum_mass (D : Q → Set ℝ) {a d : ℝ} (ha : 0 < a)
-    (hmin : ∀ (g : Q) (t : ℝ), t ∈ D g → 0 < t → a ≤ t) :
-    mass (fun g => D g ∩ Icc a d) = prefixMass D d := by
-  have he (g : Q) : volume (D g ∩ Icc a d) = volume (D g ∩ Icc 0 d) := by
-    apply le_antisymm
-    · exact measure_mono (fun _ h => ⟨h.1, ha.le.trans h.2.1, h.2.2⟩)
-    · have hsub : D g ∩ Icc 0 d ⊆ (D g ∩ Icc a d) ∪ ({0} : Set ℝ) := by
-        intro t ht
-        by_cases hz : t = 0
-        · exact Or.inr (Set.mem_singleton_iff.mpr hz)
-        · exact Or.inl ⟨ht.1, hmin g t ht.1 (lt_of_le_of_ne ht.2.1 (Ne.symm hz)), ht.2.2⟩
-      calc
-        volume (D g ∩ Icc 0 d) ≤ volume ((D g ∩ Icc a d) ∪ ({0} : Set ℝ)) :=
-          measure_mono hsub
-        _ ≤ volume (D g ∩ Icc a d) + volume ({0} : Set ℝ) := measure_union_le _ _
-        _ = volume (D g ∩ Icc a d) := by simp
-  unfold mass prefixMass intervalMass
-  simp_rw [he]
-
-/-- The complete half-dense positive-minimum branch gives the actual full
-conductor at the sharp location 2(d-M). -/
-theorem ray_of_positive_minimum [AddCommGroup Q] (D : Q → Set ℝ)
-    (hzero : (0 : ℝ) ∈ D 0) (hclosed : ∀ q, IsClosed (D q))
-    (hadd : ∀ i j s t, s ∈ D i → t ∈ D j → s+t ∈ D (i+j))
-    {d a : ℝ} {g : Q} (hd : 0 < d) (ha : 0 < a) (haD : a ∈ D g)
-    (hmin : ∀ (h : Q) (t : ℝ), t ∈ D h → 0 < t → a ≤ t)
-    (hdense : d/2 ≤ prefixMass D d) :
-    ∀ h, Ici (2*(d-prefixMass D d)) ⊆ D h := by
-  have hp : 0 < prefixMass D d := by linarith
-  obtain ⟨h, t, ht, ht0, htd⟩ := prefix_positive_point D hp
-  have had : a ≤ d := (hmin h t ht ht0).trans htd
-  let E : Q → Set ℝ := fun h => D h ∩ Icc a d
-  have hmass : mass E = prefixMass D d := positive_minimum_mass D ha hmin
-  have hg := ray_of_dense_source D E hzero hclosed hadd
-    (fun h => ((hclosed h).inter isClosed_Icc).measurableSet)
-    (fun _ _ h => h.1) had (fun _ _ h => h.2)
-    (show (d-a)/2 < mass E by rw [hmass]; linarith)
-    ha haD (show a ≤ 2*(a+2*mass E-d) by rw [hmass]; linarith)
-  simpa only [hmass] using hg
-
-/-- All strictly half-dense original additive families have the true full
-label conductor. There is no positive-minimum hypothesis and no R0 price bank. -/
+/-- **Half-density ray.** -/
 theorem ray_of_strict_half_density [AddCommGroup Q] (D : Q → Set ℝ)
     (hzero : (0 : ℝ) ∈ D 0) (hclosed : ∀ q, IsClosed (D q))
     (hadd : ∀ i j s t, s ∈ D i → t ∈ D j → s+t ∈ D (i+j))
     {d : ℝ} (hd : 0 < d) (hdense : d/2 < prefixMass D d) :
     ∀ h, Ici (2*(d-prefixMass D d)) ⊆ D h := by
-  have hp : 0 < prefixMass D d := by linarith
-  obtain ⟨g, t, ht, ht0, _⟩ := prefix_positive_point D hp
-  rcases small_clocks_or_minimum D hclosed ⟨g, t, ht0, ht⟩ with hsmall | hmin
-  · let E : Q → Set ℝ := fun h => D h ∩ Icc 0 d
-    have hmass : mass E = prefixMass D d := rfl
-    have hw : 0 < 2*(2*prefixMass D d-d) := by linarith
-    obtain ⟨h, s, hs0, hswidth, hs⟩ := hsmall _ hw
-    have hg := ray_of_dense_source D E hzero hclosed hadd
-      (fun h => ((hclosed h).inter isClosed_Icc).measurableSet)
-      (fun _ _ h => h.1) hd.le (fun _ _ h => h.2)
-      (show (d-0)/2 < mass E by simpa only [hmass, sub_zero] using hdense)
-      hs0 hs (show s ≤ 2*(0+2*mass E-d) by rw [hmass]; linarith)
-    simpa only [hmass] using hg
-  · obtain ⟨a, h, ha, haD, hmin⟩ := hmin
-    exact ray_of_positive_minimum D hzero hclosed hadd hd ha haD hmin hdense.le
+  have hb : 0 < prefixMass D d := by linarith
+  have hbd := prefixMass_le D hd.le
+  -- a proper subgroup contributes at most `d/2`
+  have hgen : AddSubgroup.closure {q | (D q ∩ Icc 0 d).Nonempty} = ⊤ := by
+    by_contra hne
+    have h0 := AddSubgroup.index_ne_zero_of_finite
+      (H := AddSubgroup.closure {q | (D q ∩ Icc 0 d).Nonempty})
+    have h1 := mt AddSubgroup.index_eq_one.mp hne
+    have h2 := CoreJiaOrdinaryThird.support_capacity (Ω := D)
+      (AddSubgroup.closure {q | (D q ∩ Icc 0 d).Nonempty}) hd.le
+      fun g hg => AddSubgroup.subset_closure hg
+    have h3 : 2 ≤ (AddSubgroup.closure {q | (D q ∩ Icc 0 d).Nonempty}).index := by omega
+    have h4 : (2 : ℝ) ≤ (AddSubgroup.closure {q | (D q ∩ Icc 0 d).Nonempty}).index := by
+      exact_mod_cast h3
+    linarith [div_le_div_of_nonneg_left hd.le two_pos h4]
+  -- the deficit is at most `Φ_b(d - b) = d - b`
+  have hdef (t : ℝ) : t - prefixMass D t ≤ d - prefixMass D d := by
+    obtain ⟨n, hn⟩ := CoreJia.Deficit.deficit_le_sum hzero hclosed hd hgen hb (fun _ => subset_rfl)
+      hadd t
+    refine (hn (fun q => D q ∩ Icc 0 d) (fun q => isCompact_Icc.inter_left (hclosed q))
+      (fun _ => subset_rfl) ⟨0, 0, hzero, le_rfl, hd.le⟩).trans ?_
+    have e : mass (fun q => D q ∩ Icc 0 d) = prefixMass D d := rfl
+    rw [e]
+    refine (Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono (Nat.le_succ n))
+      fun _ _ _ => le_max_left _ _).trans ?_
+    rw [Finset.sum_range_succ', Finset.sum_eq_zero fun j _ => max_eq_left ?_]
+    · rw [Nat.cast_zero, zero_mul, sub_zero, zero_add, max_eq_right (by linarith)]
+    · have : (0 : ℝ) ≤ j * prefixMass D d := by positivity
+      push_cast
+      linarith
+  intro h
+  have hopen : Ioi (2*(d-prefixMass D d)) ⊆ D h := by
+    intro t ht
+    by_contra hmiss
+    have h1 : 2*(d-prefixMass D d) < t := ht
+    linarith [hdef t, CoreJia.Deficit.deficit_of_miss hclosed hadd (by linarith) hmiss]
+  rw [← closure_Ioi]
+  exact closure_minimal hopen (hclosed h)
 
 end CoreJia.DenseConductor
 
-#print axioms CoreJia.DenseConductor.prefix_positive_point
-#print axioms CoreJia.DenseConductor.small_clocks_or_minimum
-#print axioms CoreJia.DenseConductor.positive_minimum_mass
-#print axioms CoreJia.DenseConductor.ray_of_positive_minimum
 #print axioms CoreJia.DenseConductor.ray_of_strict_half_density

@@ -246,9 +246,9 @@ theorem prop_relative_divisor (hM : RelSource M) (hd : 0 < d)
       (prefixMass M d + prefixMass (safe M ν) d) / 2 ≤ d / ((n + 1) * (labels M d).index)) ∧
     (ν ∉ labels M d →
       (prefixMass M d + prefixMass (safe M ν) d) / 2 ≤ d / (labels M d).index) :=
-  ⟨fun h => safe_divisor_gen vacancyPhi hM hd hJ h,
-    fun _ hn => (safe_divisor vacancyPhi hM hd hJ hn).1,
-    (safe_divisor vacancyPhi hM hd hJ (n := 0) (by simp)).2⟩
+  ⟨fun h => safe_divisor_gen hM hd hJ h,
+    fun _ hn => (safe_divisor hM hd hJ hn).1,
+    (safe_divisor hM hd hJ (n := 0) (by simp)).2⟩
 
 end kernel
 
@@ -823,7 +823,7 @@ theorem lem_sm_setup (hπ : Function.Surjective π) (hp : (Nat.card π.ker).Prim
     labels M d = ⊤ ∧
     ∃ β : ℕ → ℝ, LowRows (Nat.card π.ker) (1 / d) (2 * B / d) (InMul (Nat.card π.ker) ν)
       (fun i => L π M d i / d) (fun i => V π M ν d i / d) β :=
-  ⟨labels_top_of_failure vacancyPhi hB hd hd3 hM hJ hs,
+  ⟨labels_top_of_failure hB hd hd3 hM hJ hs,
     lowRowsOfFailure G H π hπ hp ν d B hd hd3 hB hH M hM hJ hs⟩
 
 end kernel

@@ -1,17 +1,18 @@
-import Erdos361.Paper.Defs
+import Erdos361.Paper.Vacancy
+import Erdos361.Paper.NumBasic
 
 /-!
-# The divisor bound for safe points (paper §4 (2), end of §6, and §10)
+# The divisor bound, for ordinary and safe points at once
 
-* `safe_divisor_gen`: §6, "安全点的除数界", for a source whose labels up to `d` generate.  The
-  convexity argument of the paper is replaced by an exact evaluation of the two sums `Φ`
-  (`phi_pair_le`); no restriction on the cutoff is needed.
+* `joint_divisor`: the bound `h_*(d)` for `(μ(M[d]) + μ(J[d]))/2`, when the labels of `M[d]`
+  generate.  Both deficits up to the target time are estimated by `vacancy_phi`; `phi_pair_le`
+  replaces the two masses by their mean.  The target time `T ≥ 0` is arbitrary.
+* `safe_divisor_gen`: the case of safe points.  The ordinary case is `divisor_bound_top` in
+  `Paper/Center.lean`.
 * `safe_divisor`: the same without the generation hypothesis, in the form `h_*(d) ≤ d/(n+1)`.
 * `labels_top_of_failure`, `labels_layer_top`: §10, "源的截断标签生成全群".
 * `row_short_low`: §10, "底层独占时的短反射".  Since `safe_divisor_gen` holds for every cutoff, the
   ranges `q = 1`, `1 < q < 2` and `q ≥ 2` of the paper are treated uniformly.
-
-The growth formula (1) of §4 enters as the explicit hypothesis `VacancyPhi`.
 -/
 
 set_option autoImplicit false
@@ -24,66 +25,38 @@ open Shortcut.W8UP (labels)
 
 namespace Erdos361.Paper
 
-/-- §4, formula (1): the vacancy up to `T` of an ideal `B` of a generating source `C`. -/
-def VacancyPhi : Prop :=
-  ∀ (Q : Type) [AddCommGroup Q] [Fintype Q] (C B : Q → Set ℝ) (d T : ℝ),
-    RelSource C → 0 < d → labels C d = ⊤ →
-    (∀ q, B q ⊆ C q) → (∀ g h s t, s ∈ B g → t ∈ C h → s + t ∈ B (g + h)) →
-    (∀ q, MeasurableSet (B q)) → (∀ q t, t ∈ B q → 0 ≤ t) →
-    0 < prefixMass B d → 0 ≤ T →
-    T - prefixMass B T ≤ d * Phi (prefixMass C d / d) (1 - prefixMass B d / d)
-
 /-! ## Numerical lemmas -/
 
-/-- Evaluation of `Φ_x(u)` when its last positive term has index `K - 1`. -/
-private theorem phi_le_of_mem {x u : ℝ} (hx : 0 < x) (K : ℕ) (h1 : ((K : ℝ) - 1) * x ≤ u)
-    (h2 : u ≤ K * x) : Phi x u ≤ K * u - K * (K - 1) / 2 * x := by
-  have hc : ⌈u / x⌉₊ ≤ K := Nat.ceil_le.mpr ((div_le_iff₀ hx).mpr h2)
-  have hs : Phi x u ≤ ∑ j ∈ Finset.range K, max 0 (u - (j : ℝ) * x) :=
-    Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hc) fun _ _ _ => le_max_left _ _
-  have he : ∑ j ∈ Finset.range K, max 0 (u - (j : ℝ) * x) =
-      ∑ j ∈ Finset.range K, (u - (j : ℝ) * x) := by
-    refine Finset.sum_congr rfl fun j hj => max_eq_right ?_
-    have hj' : (j : ℝ) + 1 ≤ K := by exact_mod_cast Finset.mem_range.mp hj
-    nlinarith
-  have hf : ∀ n : ℕ, ∑ j ∈ Finset.range n, (u - (j : ℝ) * x) = n * u - n * (n - 1) / 2 * x := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih => rw [Finset.sum_range_succ, ih]; push_cast; ring
-  rw [he, hf] at hs
-  exact hs
-
-/-- The sum of the two vacancies is dominated by one of the lines defining `h_*`. -/
+/-- The two deficits are largest when the masses are equal: for `y ≤ x ≤ 1` and `b = (x + y)/2`,
+`Φ_x(1 - x) + Φ_x(1 - y) ≤ 2 Φ_b(1 - b)`.  The two initial terms have the sum `2 (1 - b)`, and each
+later pair `(1 - (j+2) x)₊ + (1 - 2b - j x)₊` does not increase with `x`. -/
 theorem phi_pair_le {x y : ℝ} (hy : 0 < y) (hyx : y ≤ x) (hx1 : x ≤ 1) :
-    ∃ k : ℕ, 1 ≤ k ∧
-      Phi x (1 - x) + Phi x (1 - y) ≤ 2 * k - k * (k + 1) * ((x + y) / 2) := by
+    Phi x (1 - x) + Phi x (1 - y) ≤ 2 * Phi ((x + y) / 2) (1 - (x + y) / 2) := by
   have hx : 0 < x := hy.trans_le hyx
-  obtain ⟨K, hK⟩ : ∃ K : ℕ, K = ⌊1 / x⌋₊ := ⟨_, rfl⟩
-  have hK1 : 1 ≤ K := by
-    rw [hK]; exact Nat.le_floor (by rw [Nat.cast_one]; exact (one_le_div hx).mpr hx1)
-  have hlo : (K : ℝ) * x ≤ 1 := by
-    rw [hK]; exact (le_div_iff₀ hx).mp (Nat.floor_le (by positivity))
-  have hhi : 1 < ((K : ℝ) + 1) * x := by
-    rw [hK]; exact (div_lt_iff₀ hx).mp (Nat.lt_floor_add_one _)
-  have hKR : (1 : ℝ) ≤ K := by exact_mod_cast hK1
-  have e1 := phi_le_of_mem (u := 1 - x) hx K (by linarith) (by linarith)
-  rcases le_total (1 - y) (K * x) with h | h
-  · have e2 := phi_le_of_mem (u := 1 - y) hx K (by linarith) h
-    refine ⟨K, hK1, ?_⟩
-    nlinarith [mul_nonneg (mul_nonneg (by linarith : (0 : ℝ) ≤ K) (sub_nonneg.mpr hKR))
-      (sub_nonneg.mpr hyx)]
-  · have e2 := phi_le_of_mem (u := 1 - y) hx (K + 1) (by push_cast; linarith)
-      (by push_cast; linarith)
-    push_cast at e2
-    by_cases hc : 1 ≤ K * (K + 1) / 2 * (x - y) + (K + 1) * y
-    · exact ⟨K, hK1, by nlinarith⟩
-    · push Not at hc
-      refine ⟨K + 1, by omega, ?_⟩
-      push_cast
-      have := mul_nonneg (mul_nonneg (by linarith : (0 : ℝ) ≤ K + 1) (sub_nonneg.mpr hKR))
-        (sub_nonneg.mpr hyx)
-      nlinarith
+  obtain ⟨b, hb⟩ : ∃ b, b = (x + y) / 2 := ⟨_, rfl⟩
+  have hb0 : 0 < b := by linarith
+  have hbx : b ≤ x := by linarith
+  rw [← hb]
+  obtain ⟨N, hN⟩ := exists_nat_ge (1 / b)
+  have hNb : 1 ≤ N * b := (div_le_iff₀ hb0).mp hN
+  have hNx : N * b ≤ N * x := mul_le_mul_of_nonneg_left hbx (Nat.cast_nonneg N)
+  rw [Phi_eq_sum hx (N := N + 1) (by push_cast; linarith),
+    Phi_eq_sum hx (N := N + 1) (by push_cast; linarith),
+    Phi_eq_sum hb0 (N := N + 1) (by push_cast; linarith),
+    Finset.sum_range_succ', Finset.sum_range_succ', Finset.sum_range_succ']
+  simp only [Nat.cast_zero, zero_mul, sub_zero]
+  rw [max_eq_right (by linarith : 0 ≤ 1 - x), max_eq_right (by linarith : 0 ≤ 1 - y),
+    max_eq_right (by linarith : 0 ≤ 1 - b)]
+  have h : ∑ j ∈ Finset.range N, max 0 (1 - x - ((j + 1 : ℕ) : ℝ) * x) +
+      ∑ j ∈ Finset.range N, max 0 (1 - y - ((j + 1 : ℕ) : ℝ) * x) ≤
+      2 * ∑ j ∈ Finset.range N, max 0 (1 - b - ((j + 1 : ℕ) : ℝ) * b) := by
+    rw [← Finset.sum_add_distrib, Finset.mul_sum]
+    refine Finset.sum_le_sum fun j _ => ?_
+    have hj := mul_le_mul_of_nonneg_left hbx (Nat.cast_nonneg (α := ℝ) j)
+    rw [two_mul]
+    push_cast
+    exact add_le_add (max_le_max le_rfl (by linarith)) (max_le_max le_rfl (by linarith))
+  linarith
 
 /-- `h_*(d) ≤ d/(n+1)` when `n d ≤ 1`, from `(k-n)(k-n-1) ≥ 0`. -/
 theorem divisor_line_le {d : ℝ} (hd : 0 < d) {n k : ℕ} (hk : 1 ≤ k) (hn : (n : ℝ) * d ≤ 1) :
@@ -151,39 +124,62 @@ theorem envelope_ge_floor {d : ℝ} (hd : 0 < d) (hd1 : d ≤ 1) :
 section Divisor
 variable {Q : Type} [AddCommGroup Q] [Fintype Q]
 
-private theorem safe_meas {M : Q → Set ℝ} (hM : RelSource M) (η g : Q) :
-    MeasurableSet (safe M η g) := CoreJiaR7Counted.safe_measurable hM g
+/-- **The joint divisor bound**, when the labels up to `d` generate.  `J ⊆ M` absorbs `M`, has
+positive mass, and no point of `J` is complementary to a point of `M` for the target `(T, η)`.
+For `J = M` this is the bound for ordinary families (`divisor_bound_top`), for `T = 1` and
+`J = J_η(M)` the bound for safe points (`safe_divisor_gen`). -/
+theorem joint_divisor {Q : Type*} [AddCommGroup Q] [Fintype Q] {M J : Q → Set ℝ}
+    (hM : RelSource M) {η : Q} {d T : ℝ} (hd : 0 < d) (hT : 0 ≤ T)
+    (hJm : ∀ q, MeasurableSet (J q)) (hJM : ∀ q, J q ⊆ M q)
+    (hadd : ∀ g h s t, s ∈ J g → t ∈ M h → s + t ∈ J (g + h))
+    (hmiss : ∀ g s, s ∈ J g → T - s ∉ M (η - g)) (hJ : 0 < prefixMass J d)
+    (hgen : labels M d = ⊤) :
+    ∃ k : ℕ, 1 ≤ k ∧ (prefixMass M d + prefixMass J d) / 2 ≤ (2 * k * d - T) / (k * (k + 1)) := by
+  have hMm : ∀ q, MeasurableSet (M q) := fun q => (hM.closed q).measurableSet
+  have hle : prefixMass J d ≤ prefixMass M d := CoreJiaR7Counted.prefixMass_mono_set hJM d
+  have hx := hJ.trans_le hle
+  -- the two deficits up to time `T`
+  have h1 := vacancy_phi hM hd hgen hx hMm (fun _ => subset_rfl) hM.additive hx T
+  have h2 := vacancy_phi hM hd hgen hx hJm hJM hadd hJ T
+  have h3 := CoreJiaR7Counted.reflect_pair hJm hMm hT η
+    (fun h a b ha hb _ _ hab => hmiss h a ha (by rwa [show T - a = b by linarith]))
+  have h4 := phi_pair_le (div_pos hJ hd) (div_le_div_of_nonneg_right hle hd.le)
+    ((div_le_one hd).mpr (CoreJiaR7Counted.prefixMass_le_self M hd.le))
+  have eb : (prefixMass M d / d + prefixMass J d / d) / 2 =
+      (prefixMass M d + prefixMass J d) / 2 / d := by ring
+  rw [eb] at h4
+  obtain ⟨b, hb⟩ : ∃ b, b = (prefixMass M d + prefixMass J d) / 2 := ⟨_, rfl⟩
+  rw [← hb] at h4 ⊢
+  have hb0 : 0 < b := by linarith
+  have hbd : b ≤ d := by linarith [CoreJiaR7Counted.prefixMass_le_self M hd.le]
+  -- `T ≤ 2 d Φ(1 - b/d) = 2 k d - k (k + 1) b` with `k = ⌊d/b⌋`
+  obtain ⟨k, -, hk1, hk⟩ := Num.phi_one_exists (div_pos hb0 hd) ((div_le_one hd).mpr hbd)
+  rw [hk] at h4
+  have h5 := mul_le_mul_of_nonneg_left h4 hd.le
+  have e : d * (2 * (k - b / d * (k * (k + 1) / 2))) = 2 * k * d - b * (k * (k + 1)) := by
+    field_simp
+  rw [e] at h5
+  rcases Nat.eq_zero_or_pos k with rfl | hk0
+  · -- `b = d`
+    refine ⟨1, le_rfl, ?_⟩
+    norm_num at h5 ⊢
+    linarith
+  · refine ⟨k, hk0, ?_⟩
+    have hkR : (0 : ℝ) < k := by exact_mod_cast hk0
+    rw [le_div_iff₀ (by positivity)]
+    linarith
 
 /-- **§6, divisor bound for safe points**, generating case (any positive cutoff). -/
-theorem safe_divisor_gen (hVac : VacancyPhi) {M : Q → Set ℝ} (hM : RelSource M) {η : Q} {d : ℝ}
+theorem safe_divisor_gen {M : Q → Set ℝ} (hM : RelSource M) {η : Q} {d : ℝ}
     (hd : 0 < d) (hJ : 0 < prefixMass (safe M η) d) (hgen : labels M d = ⊤) :
     ∃ k : ℕ, 1 ≤ k ∧ (prefixMass M d + prefixMass (safe M η) d) / 2 ≤
-      (2 * k * d - 1) / (k * (k + 1)) := by
-  have hle : prefixMass (safe M η) d ≤ prefixMass M d :=
-    CoreJiaR7Counted.prefixMass_mono_set (CoreJiaR7.safe_subset M η) d
-  have h1 := hVac Q M M d 1 hM hd hgen (fun _ => subset_rfl) hM.additive
-    (fun q => (hM.closed q).measurableSet) hM.nonneg (hJ.trans_le hle) zero_le_one
-  have h2 := hVac Q M (safe M η) d 1 hM hd hgen (CoreJiaR7.safe_subset M η)
-    (fun _ _ _ _ hs ht => CoreJiaR7.safe_add hM hs ht) (safe_meas hM η)
-    (fun q t ht => hM.nonneg q t ht.1) hJ zero_le_one
-  have h3 := CoreJiaR7Counted.reflect_pair (safe_meas hM η)
-    (fun q => (hM.closed q).measurableSet) zero_le_one η
-    (fun h a b ha hb _ _ hab => ha.2 (by rwa [show 1 - a = b by linarith]))
-  obtain ⟨k, hk, hp⟩ := phi_pair_le (x := prefixMass M d / d) (y := prefixMass (safe M η) d / d)
-    (div_pos hJ hd) (div_le_div_of_nonneg_right hle hd.le)
-    ((div_le_one hd).mpr (CoreJiaR7Counted.prefixMass_le_self M hd.le))
-  refine ⟨k, hk, ?_⟩
-  have hkR : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  rw [le_div_iff₀ (by positivity)]
-  have h4 := mul_le_mul_of_nonneg_left hp hd.le
-  have e : d * (2 * k - k * (k + 1) * ((prefixMass M d / d + prefixMass (safe M η) d / d) / 2)) =
-      2 * k * d - (prefixMass M d + prefixMass (safe M η) d) / 2 * (k * (k + 1)) := by
-    field_simp
-  rw [e] at h4
-  linarith
+      (2 * k * d - 1) / (k * (k + 1)) :=
+  joint_divisor hM hd zero_le_one (fun g => CoreJiaR7Counted.safe_measurable hM g)
+    (CoreJiaR7.safe_subset M η) (fun _ _ _ _ hs ht => CoreJiaR7.safe_add hM hs ht)
+    (fun _ _ hs => hs.2) hJ hgen
 
 /-- **§6, divisor bound for safe points**, target among the labels. -/
-theorem safe_divisor_mem (hVac : VacancyPhi) {M : Q → Set ℝ} (hM : RelSource M) {η : Q} {d : ℝ}
+theorem safe_divisor_mem {M : Q → Set ℝ} (hM : RelSource M) {η : Q} {d : ℝ}
     (hd : 0 < d) (hJ : 0 < prefixMass (safe M η) d) {n : ℕ} (hn : (n : ℝ) * d ≤ 1)
     (hη : η ∈ labels M d) :
     (prefixMass M d + prefixMass (safe M η) d) / 2 ≤ d / ((n + 1) * (labels M d).index) := by
@@ -199,7 +195,7 @@ theorem safe_divisor_mem (hVac : VacancyPhi) {M : Q → Set ℝ} (hM : RelSource
   have e3 : (fun k : K => safe M η k) = safe (fun k : K => M k) (⟨η, hη⟩ : K) := by
     funext k; ext t; simp [safe]
   rw [e3] at e2
-  obtain ⟨k, hk, h⟩ := safe_divisor_gen hVac (Shortcut.W8UP.restrict_rel hM K)
+  obtain ⟨k, hk, h⟩ := safe_divisor_gen (Shortcut.W8UP.restrict_rel hM K)
     (η := (⟨η, hη⟩ : K)) hd (by rw [e2]; positivity) (AddSubgroup.closure_preimage_eq_top _)
   rw [e1, e2] at h
   have h' := h.trans (divisor_line_le hd hk hn)
@@ -218,13 +214,13 @@ theorem safe_divisor_notMem {M : Q → Set ℝ} {η : Q} {d : ℝ} (hd : 0 ≤ d
   linarith
 
 /-- **§6, divisor bound for safe points.** -/
-theorem safe_divisor (hVac : VacancyPhi) {M : Q → Set ℝ} (hM : RelSource M) {η : Q} {d : ℝ}
+theorem safe_divisor {M : Q → Set ℝ} (hM : RelSource M) {η : Q} {d : ℝ}
     (hd : 0 < d) (hJ : 0 < prefixMass (safe M η) d) {n : ℕ} (hn : (n : ℝ) * d ≤ 1) :
     (η ∈ labels M d → (prefixMass M d + prefixMass (safe M η) d) / 2 ≤
       d / ((n + 1) * (labels M d).index)) ∧
     (η ∉ labels M d → (prefixMass M d + prefixMass (safe M η) d) / 2 ≤
       d / (labels M d).index) :=
-  ⟨safe_divisor_mem hVac hM hd hJ hn, fun _ => safe_divisor_notMem hd.le⟩
+  ⟨safe_divisor_mem hM hd hJ hn, fun _ => safe_divisor_notMem hd.le⟩
 
 end Divisor
 
@@ -234,12 +230,12 @@ section Failure
 variable {G H : Type} [AddCommGroup G] [Fintype G] [AddCommGroup H] [Fintype H]
 
 /-- §10: the labels up to `d` of a source violating the budget generate `G`. -/
-theorem labels_top_of_failure (hVac : VacancyPhi) {M : G → Set ℝ} {ν : G} {d B : ℝ}
+theorem labels_top_of_failure {M : G → Set ℝ} {ν : G} {d B : ℝ}
     (hP : Pays ν d B) (hd : 0 < d) (hd3 : d < 1 / 3) (hM : RelSource M)
     (hJ : 0 < prefixMass (safe M ν) d)
     (hfail : 2 * B < prefixMass M d + prefixMass (safe M ν) d) : labels M d = ⊤ := by
   by_contra hne
-  obtain ⟨h1, h2⟩ := safe_divisor hVac hM (η := ν) hd hJ (n := ⌊1 / d⌋₊)
+  obtain ⟨h1, h2⟩ := safe_divisor hM (η := ν) hd hJ (n := ⌊1 / d⌋₊)
     ((le_div_iff₀ hd).mp (Nat.floor_le (by positivity)))
   by_cases hν : ν ∈ labels M d
   · have hi : (2 : ℝ) ≤ (labels M d).index := by
@@ -269,7 +265,7 @@ theorem labels_layer_top {π : G →+ H} (hπ : Function.Surjective π) {M : G �
 /-- **§10, short reflection for `q = r/p ≥ 1`** (field `short_low` of `LowRows`).  Only the
 generation of the quotient by the bottom layer is used: neither the budget, nor cyclicity, nor
 `3 ≤ p`, nor `1 ≤ q` is needed. -/
-theorem row_short_low (hVac : VacancyPhi) {π : G →+ H} {M : G → Set ℝ} {ν : G} {d : ℝ}
+theorem row_short_low {π : G →+ H} {M : G → Set ℝ} {ν : G} {d : ℝ}
     (hp : (Nat.card π.ker).Prime) (hM : RelSource M) (hd : 0 < d)
     (hν : InMul (Nat.card π.ker) ν) (hgen : labels (layer π M 0) d = ⊤)
     (hV : 0 < V π M ν d 0) :
@@ -304,7 +300,7 @@ theorem row_short_low (hVac : VacancyPhi) {π : G →+ H} {M : G → Set ℝ} {�
       ⟨div_nonneg ht0 hτ.le, div_le_div_of_nonneg_right htd hτ.le⟩
     change τ * (t / τ) ∈ layer π M 0 h
     rwa [mul_div_cancel₀ t hτ.ne']
-  obtain ⟨k, hk, h⟩ := safe_divisor_gen hVac hXrel (η := π g₁) (div_pos hd hτ)
+  obtain ⟨k, hk, h⟩ := safe_divisor_gen hXrel (η := π g₁) (div_pos hd hτ)
     ((div_pos hV hτ).trans_le hmono) hgen'
   rw [hXm] at h
   have hkR : (1 : ℝ) ≤ k := by exact_mod_cast hk
