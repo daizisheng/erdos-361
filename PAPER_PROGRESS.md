@@ -1,6 +1,6 @@
 # Progress: Lean proof following the paper (E361_Unified)
 
-Updated 2026-12-17 03:01 (Beijing). **Finished.** The main theorem is proved with both assertions, and so are its corollaries
+Updated 2026-12-17 09:35 (Beijing). **Finished.** The main theorem is proved with both assertions, and so are its corollaries
 and every other result stated in §1 and §3.
 
 `Erdos361.Paper.thm_main : MainTheorem` (`Paper/Sharp.lean`, statement in `Paper/SharpStatement.lean`) is `thm:main` in full:
@@ -12,11 +12,11 @@ and every other result stated in §1 and §3.
 
 `Erdos361/Paper/Index.lean` states the results in the order and with the numbers of the paper. `import Erdos361` makes everything available.
 
-- **Last full build:** 2026-12-17 03:01, from an empty build directory, successful (7999 jobs, 2 min 56 s;
+- **Last full build:** 2026-12-17 09:33, from an empty build directory, successful (7993 jobs, 3 min 6 s;
   the old route took about 8.5 min).
 - **Axioms:** 3 (`propext`, `Classical.choice`, `Quot.sound`). Before: the same 3 plus 722 from `native_decide`.
   The gate in `Axioms/Check.lean` rejects everything else; it is applied to the main theorem, `thm:abelian`, the lower bounds and the corollaries.
-  `leanchecker`, run on each of the 140 modules separately, reports no error; the root file `Erdos361.lean` only imports other modules and declares nothing.
+  `leanchecker`, run on each of the 137 modules separately, reports no error; the root file `Erdos361.lean` only imports other modules and declares nothing.
   (`leanchecker Erdos361` selects all modules at once and crashes with exit code 139, without reporting an error in a proof.)
 - **Open inputs:** none.
 
@@ -31,13 +31,13 @@ Names are in `Erdos361.Paper` unless given in full. `proved-new`: written for th
 |---|---|---|---|
 | 1.1 | `thm:main`, both assertions | `thm_main` | proved-new |
 | 1.1 | `thm:main`, asymptotic formula | `Erdos361.Final.erdos361_unconditional`, `erdos361_paper`, `erdos361_of_paper` | proved-new |
-| 1.1, 3.8 | `thm:main`, uniform bound; `prop:sharp-lower` (App. C) | `sharp_lower`; primes: `Sharp.prime_case`, ray and bands: `Sharp.envelope_loss` | proved-new |
+| 1.1, 3.8 | `thm:main`, uniform bound; `prop:sharp-lower` (App. C) | `sharp_lower`; primes: `Sharp.prime_case`, ray and bands: `Sharp.envelope_loss` (`Sharp.bandVal_lt_stair`, `Sharp.bands_direct`, `Sharp.bands_ten`) | proved-new |
 | Eq. (1.2) | `eq:main-term` as displayed | `finalMainTerm_eq`, `mPrime_eq` | proved-new |
 | 1.2 | `cor:three-quarters` | `three_quarters_not_four`, `three_quarters_four` | proved-new |
 | 1.3 | `cor:period` (i), (ii), (iii) | `period_i`, `period_ii`, `period_iii`; `eq:period-equiv`: `mPrime_le_iff` | proved-new |
 | 1.4 | `rem:periods` | `period_quarter`, `period_three_tenths` | proved-new |
 | Table 1 | `tab:period-420` | `three_tenths_value`, `three_tenths_count` | proved-new |
-| 3.1, 3.2 | `lem:Pm-monotone`, `lem:Pm-reflect` | `stair_anti`, `stair_reflect` | proved-new |
+| 3.1, 3.2 | `lem:Pm-monotone`, `lem:Pm-reflect` | `stair_anti` (strict at the nodes: `stair_succ_lt`), `stair_reflect` | proved-new |
 | 3.5 | `lem:finite-selection` | `finite_selection` | proved-new |
 | 3.7 | `prop:basic-lower` | `basic_lower`, `basic_lower_F` | proved-new |
 | A.1 | `prop:reverse-rounding` | `reverse_rounding` | proved-new |
@@ -48,10 +48,11 @@ Names are in `Erdos361.Paper` unless given in full. `proved-new`: written for th
 | 3.4 | `cor:S-middle` | `S_middle` | proved-new |
 | 3.6 | `lem:S-lower-bounds` | `Num.W_ge_line`, `Num.W_ge_band`, `Num.W_ge_const` (a); `Num.W_upper` (b); `Num.W_three` (c) | proved-new |
 | 5.3 | `lem:mixed-growth` | `CoreJia.MultiSourceGrowth.repeated_increment`, `mixed_repeated_increment` | proved-by-old |
-| 5.4 | `lem:deficit-bound` | `vacancy_phi` | proved-new |
+| 5.4 | `lem:deficit-bound` | `vacancy_phi`, from `CoreJia.Deficit.deficit_le_sum` | proved-new |
 | 5.5, 8.2 | `lem:deficit-subadd`, `lem:pre-deficits` | `row_beta_mono`, `row_beta_add`, `row_beta_le`, `row_beta_reflect` | proved-new |
-| 5.6 | `prop:divisor-bound` | `divisor_bound_top`, `divisor_bound` | proved-new |
-| 2.6 | `prop:relative-divisor` | `safe_divisor`, `labels_top_of_failure` | proved-new |
+| 5.6 | `prop:divisor-bound` | `divisor_bound_top`, `divisor_bound_mem`, `divisor_bound`, from `joint_divisor` | proved-new |
+| 5.7 | `lem:half-density-ray` | `CoreJia.DenseConductor.ray_of_strict_half_density` | proved-new |
+| 2.6 | `prop:relative-divisor` | `safe_divisor`, from `joint_divisor`; `labels_top_of_failure` | proved-new |
 | 2.5 | `lem:complementary-transfer` | `CoreJiaR7Counted.exact_S`, `row_v_top`, `row_l0`, `row_transfer` | proved-new from old layer lemmas |
 | 6.1 | `lem:win-slices` | `Window.Win`, `Window.win_of_model`, `Window.Win.Z1` … `Window.Win.Z4` | proved-new |
 | 6.2 | `lem:win-center` | `Window.center_bound` (windows), `center_bound` (general) | proved-new |
@@ -103,15 +104,18 @@ Auxiliary lemmas missing from the table are stated in `Paper/Index.lean`, or are
 
 ## Differences from the text
 
+The shortened derivations of the paper (joint divisor bound, deficit bound for the half-density ray, late scalar safe points,
+two-prefix estimate by suprema of affine functions, short-interval claim, order 5 and 7 scalar cases, interval staircases and
+their direct count, window corner of row 5) are the ones proved here. What differs:
+
 - **Corners (`prop:win-corners`, Appendix B).** For rows 4–6 with three and four windows, the linear combinations were found by linear programming
   over the window facts instead of copying the displayed derivations. The case splits on the minimum `a` may differ.
-- **Divisor bound (`prop:divisor-bound`), `divisor_bound_top`.** It is proved for any hole time `T ≥ 0`; `row_pair` uses this generality.
+- **Divisor bound (`prop:divisor-bound`), `divisor_bound_top`.** It comes from `joint_divisor`, the joint argument of the paper, which is proved for any hole time `T ≥ 0`; `row_pair` uses this generality.
 - **Phase bound (`lem:up-phase`).** Instead of open strips and their finite sums, the Lean proof uses a closed additive source:
   points of `X_s` with phase at most `s a / k` for `s ≤ k`, together with `X_{k+1}`.
 - **Middle layer (`lem:up-middle`).** `X + X + X` has all lifts because `X + X ⊆ Y`, `X ⊆ E` and `E + Y` has all lifts;
   the second application of Kneser's theorem in the paper is not needed. The bound for `β` applies the divisor bound to
   the closed monoid `X₀ ∪ {(0,0)}`, without `lem:borel-approx`.
-- **`lem:Pm-monotone`.** Proved by a direct convexity argument, without the probabilistic coupling.
 - **`prop:basic-lower`, second assertion.** The constant 7 is deduced from `sharp_lower`, not from the first assertion.
 - **`cor:period` (iii).** Stated as weak convergence, in the space of probability measures on the line, of the law of
   `F_c(n)/n` for `n` uniform on `{1, …, N+1}`.
@@ -122,9 +126,9 @@ Auxiliary lemmas missing from the table are stated in `Paper/Index.lean`, or are
 
 | | Before | After |
 |---|---|---|
-| Lean modules | 747 | 140 (plus the root `Erdos361.lean`) |
-| Lean lines | about 307,700 | 35,778 |
+| Lean modules | 747 | 137 (plus the root `Erdos361.lean`) |
+| Lean lines | about 307,700 | 34,811 |
 
-Relative to the published version, `Erdos361/`: 20,648 lines added (20,231 in `Paper/`), 292,596 removed.
+Relative to the published version, `Erdos361/`: 20,690 lines added (20,015 in `Paper/`), 293,605 removed.
 Removed: `Layered/{Window,Assembly,Exits,Below,Low,Reduction}`, most of `Layered/Upper`, `Critical` except one file,
 `PrimeFive`, the W0 corner certificates, and modules the theorem did not use. After each removal the full build passed.

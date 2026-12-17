@@ -8,13 +8,10 @@ E361	Erdos361Entry.Reflection	Erdos361.Entry.Reflection
 E361	Erdos361Entry.Ring0	Erdos361.Entry.Ring0
 E361	Erdos361Unified.Bridges	Erdos361.Entry.Unified.Bridges
 E361	Erdos361Unified.LowerBound	Erdos361.Entry.Unified.LowerBound
-CoreJia	CoreJia.ActualConductor	Erdos361.Layered.Common.ActualConductor
 CoreJia	CoreJiaR7Bridge	Erdos361.Layered.Common.CoreJiaR7Bridge
 CoreJia	CoreJiaR7DenseRows	Erdos361.Layered.Common.CoreJiaR7DenseRows
 CoreJia	CoreJiaR7Sparse	Erdos361.Layered.Common.CoreJiaR7Sparse
 CoreJia	CoreJia.DenseConductor	Erdos361.Layered.Common.DenseConductor
-CoreJia	CoreJia.MixedGrowth	Erdos361.Layered.Common.MixedGrowth
-CoreJia	OrdinaryThird	Erdos361.Layered.Common.OrdinaryThird
 E361	CoreJia.CircleCapacity	Erdos361.Layered.Interface.CircleCapacity
 E361	CoreJia.GeneralEndpointLift	Erdos361.Layered.Interface.GeneralEndpointLift
 E361	CoreJia.HalfActualBridge	Erdos361.Layered.Interface.HalfActualBridge
@@ -29,7 +26,6 @@ E361	CoreJia.HalfRescale	Erdos361.Layered.Interface.HalfRescale
 E361	CoreJia.HalfStabilizerQuotient	Erdos361.Layered.Interface.HalfStabilizerQuotient
 E361	CoreJia.Mass	Erdos361.Layered.Interface.Mass
 E361	CoreJia.MixedCosetGrowth	Erdos361.Layered.Interface.MixedCosetGrowth
-E361	CoreJia.MixedEndpointLift	Erdos361.Layered.Interface.MixedEndpointLift
 E361	CoreJia.MixedPeriod	Erdos361.Layered.Interface.MixedPeriod
 E361	CoreJia.MultiKneser	Erdos361.Layered.Interface.MultiKneser
 E361	CoreJia.MultiSourceAlgebra	Erdos361.Layered.Interface.MultiSourceAlgebra
