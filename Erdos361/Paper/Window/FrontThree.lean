@@ -83,25 +83,31 @@ private theorem main_2 {a : ℝ} {G : ℝ → ℝ} {T : Set ℝ} (h : Win 3080 a
     have e6 := wn h 921 (921 - a) (6 * a) (5 * a) (921 + 6 * a) (921 + 5 * a)
     have e7 := wn h 921 (921 - a) (7 * a) (6 * a) (921 + 7 * a) (921 + 6 * a)
     have c := z1 h 0 4 2 921 (921 - a) (921 - a) (921 - 2 * a) (921 - 2 * a) (921 - 3 * a) a
+    -- row (5) of `r123-r2-n3-mid-a`: monotonicity on `[336, 510]`
+    have i5 := h.mono (by norm_num : (336 : ℝ) ≤ 510)
     push_cast at c
-    linarith
-  · -- `z = G 336 = G 510 ≤ 28`
+    linarith only [g1, g0, hc, H7, z7, z7a, z7b, i1, i2, i3, i4, i5, e11, e12, e20, e21, e3, e4,
+      e5, e6, e7, c, h2]
+  · -- `z = G 336 = G 510 ≤ 28` (`r123-r2-n3-mid-b`; the reflection at `921 + 7a` is not used)
+    clear H7
     have l1 := hl 12 (by norm_num)
     norm_num at l1
     have f1 := h.mono (by linarith : 336 ≤ 921 - 2 * a)
     have f2 := h.mono (by linarith : 921 - 2 * a ≤ 510)
     have f3 := h.mono (by norm_num : (336 : ℝ) ≤ 340)
-    have f4 := h.mono (by linarith : 336 ≤ 2 * a)
+    -- row (11) of `r123-r2-n3-mid-b`: monotonicity on `[921 - 2a, 2a]`
+    have f4 := h.mono (by linarith : 921 - 2 * a ≤ 2 * a)
     have c := z1 h 3 1 0 921 (921 - a) 614 (614 - a) 0 (0 - a) 297
     have c1 := h.mono (by linarith : 614 - a ≤ 510)
     push_cast at c
-    -- the last two windows of `4 (921 - a)`
+    -- row (4) of `r123-r2-n3-mid-b`: the merges `(921 - a, 921 - a)`, `(1842 - 2a, 921 - a)`,
+    -- `(2763 - 3a, 921 - a)`, `(2763 - 3a, 921 - 2a)`
     have d1 := wn h (921 - a) (921 - 2 * a) (921 - a) (921 - 2 * a) (1842 - 2 * a) (1842 - 3 * a)
-    have d2 := wn h (921 - a) (921 - 2 * a) (921 - 2 * a) (921 - 3 * a)
-      (1842 - 3 * a) (1842 - 4 * a)
-    have d3 := wn h (1842 - 2 * a) (1842 - 3 * a) (1842 - 2 * a) (1842 - 3 * a)
+    have d2 := wn h (1842 - 2 * a) (1842 - 3 * a) (921 - a) (921 - 2 * a)
+      (2763 - 3 * a) (2763 - 4 * a)
+    have d3 := wn h (2763 - 3 * a) (2763 - 4 * a) (921 - a) (921 - 2 * a)
       (3684 - 4 * a) (3684 - 5 * a)
-    have d4 := wn h (1842 - 2 * a) (1842 - 3 * a) (1842 - 3 * a) (1842 - 4 * a)
+    have d4 := wn h (2763 - 3 * a) (2763 - 4 * a) (921 - 2 * a) (921 - 3 * a)
       (3684 - 5 * a) (3684 - 6 * a)
     have d5 := rf h (3684 - 4 * a) (4 * a - 604)
     have d6 := rf h (3684 - 6 * a) (6 * a - 604)
@@ -139,21 +145,19 @@ theorem front_three_2
   intro a G T h hl _ h1 h2
   push_cast at h1 h2
   have g0 : G (921 - 3 * a) = 0 := h.low (by linarith)
+  -- initial ranges (paper §B.3, `pw-r2-n3`)
   rcases le_total a 275 with k3 | k3
-  · rcases le_total a 264 with k2 | k2
-    · have c1 := z1 h 2 2 0 921 (921 - a) (921 - a) (921 - 2 * a) 0 (0 - a) a
-      push_cast at c1
-      rcases le_total a (770 / 3) with k1 | k1
-      · have c2 := z1 h 7 0 0 (921 - 2 * a) (921 - 3 * a) 0 (0 - a) 0 (0 - a) a
-        push_cast at c2
-        linarith
-      · have c2 := z1 h 8 0 0 (921 - 2 * a) (921 - 3 * a) 0 (0 - a) 0 (0 - a) a
-        push_cast at c2
-        linarith
-    · have c1 := z1 h 2 1 2 921 (921 - a) (921 - a) (921 - 2 * a) (921 - 2 * a) (921 - 3 * a) a
-      have c2 := z1 h 5 0 0 (921 - a) (921 - 2 * a) 0 (0 - a) 0 (0 - a) a
+  · rcases le_total a (770 / 3) with k1 | k1
+    · -- `lp-r2-n3-1`, `[D/4, 14B/9] = [921/4, 770/3]`: `7[220] + 2[007]`
+      have c1 := z1 h 2 2 0 921 (921 - a) (921 - a) (921 - 2 * a) 0 (0 - a) a
+      have c2 := z1 h 7 0 0 (921 - 2 * a) (921 - 3 * a) 0 (0 - a) 0 (0 - a) a
       push_cast at c1 c2
-      linarith
+      linarith only [c1, c2, g0, k1]
+    · -- `lp-r2-n3-2`, `[14B/9, 5B/3] = [770/3, 275]`: `5[212] + [050]`
+      have c1 := z1 h 2 1 2 921 (921 - a) (921 - a) (921 - 2 * a) (921 - 2 * a) (921 - 3 * a) a
+      have c2 := z1 h 0 5 0 921 (921 - a) (921 - a) (921 - 2 * a) 0 (0 - a) a
+      push_cast at c1 c2
+      linarith only [c1, c2, g0, k3]
   rcases le_total a 285 with k4 | k4
   · exact main_2 h hl k3 k4
   · have i1 := hZ _ _ _ _ h 3 3 921 a (by norm_num) (by norm_num) (by push_cast; linarith)
@@ -234,10 +238,11 @@ theorem front_four_3
   have c1 := z1 h 3 0 0 67 (67 - a) 0 (0 - a) 0 (0 - a) a
   have c2 := z1 h 4 0 0 (67 - a) (67 - 2 * a) 0 (0 - a) 0 (0 - a) a
   push_cast at c1 c2
-  have m1 := h.wmono_a (by linarith [h.a_pos] : 67 - 3 * a ≤ 67 - 2 * a)
-  have m2 := h.wmono_a (by linarith : 67 - 2 * a ≤ 3 * a)
-  rw [show 67 - 3 * a - a = 67 - 4 * a by ring, show 67 - 2 * a - a = 67 - 3 * a by ring] at m1
-  rw [show 3 * a - a = 2 * a by ring, show 67 - 2 * a - a = 67 - 3 * a by ring] at m2
+  -- rows (4), (5) of `r123-r3-n4`: the merges `(67 - 2a, 5a - 67)` and `(67 - 3a, a)`
+  have m1 := wn h (67 - 3 * a) (67 - 4 * a) a (a - a) (67 - 2 * a) (67 - 3 * a)
+  have m2 := wn h (67 - 2 * a) (67 - 3 * a) (5 * a - 67) (4 * a - 67) (3 * a) (2 * a)
+  rw [sub_self, h.low (le_refl a), h.low (by linarith [h.a_pos] : (0 : ℝ) ≤ a)] at m1
+  rw [h.low (by linarith : 5 * a - 67 ≤ a), h.low (by linarith : 4 * a - 67 ≤ a)] at m2
   have i1 := hZ _ _ _ _ h 4 3 67 a (by norm_num) (by norm_num) (by push_cast; linarith)
     (by push_cast; linarith) (by norm_num) le_rfl (by push_cast; linarith)
   rw [h.low le_rfl] at i1

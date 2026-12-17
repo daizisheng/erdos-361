@@ -104,7 +104,8 @@ theorem back_two_4 : Row 60 23 20 5 2 := by
   norm_num at e4
   linarith
 
-/-- Fifth row, two windows. -/
+/-- Fifth row, two windows (paper §B.4, Row 5: the certificates of `pw-r5-n2`, `lp-r5-n2-2` and
+`two-r5-mid-eq`).  A row (Z4) of a certificate is `Win.Z4` with `(k, j) = (2, 0)`. -/
 theorem back_two_5 : Row 140 59 56 14 2 := by
   intro a G T h _ he h1 h2
   push_cast at h1 h2
@@ -112,48 +113,70 @@ theorem back_two_5 : Row 140 59 56 14 2 := by
   rw [not_le] at hP
   have ha := h.a_pos
   have hlt : G 56 < G 59 := by linarith
+  -- `F(t) = 0` for `t ≤ a`
   have y0 : G (59 - a - a) = 0 := h.low (by linarith)
   have a0 : G a = 0 := h.low le_rfl
+  rcases le_total a 22 with c1 | c1
+  · -- `lp-r5-n2-1`, `[59/3, 22]`: `4[21] + [04]`
+    have h21 := three h (u := 59) (v := 59) (w := 59 - a) (by norm_num) (by norm_num)
+      (by linarith) (by linarith)
+    have h04 := four h (u := 59 - a) (v := 59 - a) (w := 59 - a) (z := 59 - a) (by linarith)
+      (by linarith) (by linarith) (by linarith) (by linarith)
+    linarith only [hP, h21, h04, y0, c1]
+  rcases le_total a 24 with c2 | c2
+  · -- `22 ≤ a ≤ 24`, `c = (h + a)/3 = (81 + a)/3`, `g = F(c)`:
+    -- (Z1) for `(D, c, c, c)`, `P - y + 3g ≤ a`
+    have hc := four h (u := 59) (v := (81 + a) / 3) (w := (81 + a) / 3) (z := (81 + a) / 3)
+      (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith)
+    rw [h.low (by linarith : (81 + a) / 3 - a ≤ a)] at hc
+    rcases le_or_gt (G (59 - a)) (G ((81 + a) / 3)) with c4 | c4
+    · -- `two-r5-mid-eq`, the case `y ≤ g`: (Z1) for `(D, c, c, c)`, the case inequality,
+      -- `[21]`, and (Z4) with `(k, j) = (2, 0)`, `3P - y ≤ 84 - 2a`
+      have h21 := three h (u := 59) (v := 59) (w := 59 - a) (by norm_num) (by norm_num)
+        (by linarith) (by linarith)
+      have z := four_two_zero h (by norm_num) hlt (by linarith) (by linarith)
+      rw [max_eq_left (by linarith), max_eq_right (by linarith)] at z
+      linarith only [hP, hc, c4, h21, z, y0]
+    · -- `lp-r5-n2-2`, the case `y > g`
+      -- row (1): (Z1) for `(D, Y, s + 2a)`, `s = 22`
+      have r1 := three h (u := 59) (v := 59 - a) (w := 22 + a + a) (by norm_num) (by linarith)
+        (by linarith) (by linarith)
+      rw [add_sub_cancel_right] at r1
+      -- row (2): reflection at `2Y = 118 - 2a`
+      have r2 := h.refl (22 + a + a)
+      rw [show 140 - (22 + a + a) = 2 * (59 - a) by ring] at r2
+      -- row (4): (Z3) with `(u, v, ζ) = (c, Y, Y)`
+      have r4 := h.Z3 (by linarith : (81 + a) / 3 ≤ 59 - a) c4 (by linarith : a ≤ 59 - a)
+      rw [← two_mul] at r4
+      -- row (5): (Z1) for `(D, D, s + a)`
+      have r5 := three h (u := 59) (v := 59) (w := 22 + a) (by norm_num) (by norm_num)
+        (by linarith) (by linarith)
+      rw [add_sub_cancel_right, h.low (by linarith : (22 : ℝ) ≤ a)] at r5
+      -- rows (6), (7): Lipschitz on `[c + a, D]` and on `[c, Y]`
+      have r6 := h.lip (by linarith : (81 + a) / 3 + a ≤ 59)
+      have r7 := h.lip (by linarith : (81 + a) / 3 ≤ 59 - a)
+      linarith only [hP, r1, r2, hc, r4, r5, r6, r7, y0, c1]
+  -- `a ≥ 24`: (Z4) with `(k, j) = (2, 0)`
   have z := four_two_zero h (by norm_num) hlt (by linarith) (by linarith)
-  rcases le_total 27 a with c1 | c1
-  · rw [max_eq_right (by linarith), max_eq_left (by linarith)] at z
-    linarith [h.lip (by linarith : a ≤ 59 - a)]
-  rw [max_eq_left (by linarith)] at z
-  have h04 := four h (u := 59 - a) (v := 59 - a) (w := 59 - a) (z := 59 - a) (by linarith)
-    (by linarith) (by linarith) (by linarith) (by linarith)
-  rcases le_total 24 a with c2 | c2
-  · rcases max_cases 0 (140 - 59 - 56 - a) with ⟨m, _⟩ | ⟨m, _⟩ <;> rw [m] at z <;> linarith
-  rw [max_eq_right (by linarith)] at z
-  have h21 := three h (u := 59) (v := 59) (w := 59 - a) (by norm_num) (by norm_num)
-    (by linarith) (by linarith)
-  -- `X = 22 + a`
-  have hX := three h (u := 59) (v := 59 - a) (w := 22 + a + a) (by norm_num) (by linarith)
-    (by linarith) (by linarith)
-  rw [add_sub_cancel_right] at hX
-  have r := h.refl (22 + a + a)
-  rw [show 140 - (22 + a + a) = 2 * (59 - a) by ring] at r
-  rcases le_total a 22 with c3 | c3
-  · have d := h.dilate (by linarith : a ≤ 59 - a) 2 0
-    norm_num at d
-    linarith [h.lip (by linarith : 2 * a ≤ 22 + a)]
-  -- `22 ≤ a ≤ 24`, `c = (81 + a)/3`
-  have hc := four h (u := 59) (v := (81 + a) / 3) (w := (81 + a) / 3) (z := (81 + a) / 3)
-    (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith)
-  rw [h.low (by linarith : (81 + a) / 3 - a ≤ a)] at hc
-  rcases le_or_gt (G (59 - a)) (G ((81 + a) / 3)) with c4 | c4
-  · linarith
-  have hcY : (81 + a) / 3 ≤ 59 - a := by
-    by_contra hh
-    exact absurd (h.mono (not_le.mp hh).le) (not_le.mpr c4)
-  have z3 := h.Z3 hcY c4 (by linarith : a ≤ 59 - a)
-  rw [← two_mul] at z3
-  have l := h.lip (by linarith : (81 + a) / 3 + a ≤ 59)
-  have hX2 := three h (u := 59) (v := 59) (w := 22 + a) (by norm_num) (by norm_num)
-    (by linarith) (by linarith)
-  rw [add_sub_cancel_right, h.low (by linarith : (22 : ℝ) ≤ a)] at hX2
-  linarith
+  rcases le_total a 25 with c3 | c3
+  · -- `lp-r5-n2-3`, `[24, 25]`: `4 (Z4) + [04]`
+    rw [max_eq_left (by linarith), max_eq_right (by linarith)] at z
+    have h04 := four h (u := 59 - a) (v := 59 - a) (w := 59 - a) (z := 59 - a) (by linarith)
+      (by linarith) (by linarith) (by linarith) (by linarith)
+    linarith only [hP, z, h04, y0, c2]
+  rcases le_total a 27 with c4 | c4
+  · -- `lp-r5-n2-4`, `[25, 27]`: `4 (Z4) + [04]`
+    rw [max_eq_left (by linarith), max_eq_left (by linarith)] at z
+    have h04 := four h (u := 59 - a) (v := 59 - a) (w := 59 - a) (z := 59 - a) (by linarith)
+      (by linarith) (by linarith) (by linarith) (by linarith)
+    linarith only [hP, z, h04, y0, c3]
+  -- `lp-r5-n2-5`, `[27, 59/2]`: (Z4) and Lipschitz on `[a, Y]`
+  rw [max_eq_right (by linarith), max_eq_left (by linarith)] at z
+  have l := h.lip (by linarith : a ≤ 59 - a)
+  linarith only [hP, z, l, a0]
 
-/-- Sixth row, two windows. -/
+/-- Sixth row, two windows (paper §B.4, Row 6: the certificates `lp-r6-n2-1` and `pw-r6-n2`).
+A row (Z4) of a certificate is `Win.Z4` with `(k, j) = (2, 0)`. -/
 theorem back_two_6 : Row 84 37 36 9 2 := by
   intro a G T h _ he h1 h2
   push_cast at h1 h2
@@ -161,34 +184,38 @@ theorem back_two_6 : Row 84 37 36 9 2 := by
   rw [not_le] at hP
   have ha := h.a_pos
   have hlt : G 36 < G 37 := by linarith
+  -- `F(t) = 0` for `t ≤ a`
   have y0 : G (37 - a - a) = 0 := h.low (by linarith)
   have a0 : G a = 0 := h.low le_rfl
   rcases le_total (27 / 2) a with c1 | c1
-  · have z := four_two_zero h (by norm_num) hlt (by linarith) (by linarith)
+  · -- (Z4) with `(k, j) = (2, 0)`; `h - e = 11 < a`
+    have z := four_two_zero h (by norm_num) hlt (by linarith) (by linarith)
     rw [max_eq_left (by linarith : 84 - 37 - 36 - a ≤ 0)] at z
-    rcases le_total 47 (3 * a) with c2 | c2
-    · rw [max_eq_right (by linarith)] at z
-      linarith [h.lip (by linarith : a ≤ 37 - a)]
-    · rw [max_eq_left (by linarith)] at z
-      have := four h (u := 37 - a) (v := 37 - a) (w := 37 - a) (z := 37 - a) (by linarith)
+    rcases le_total a (47 / 3) with c2 | c2
+    · -- `lp-r6-n2-2`, `[27/2, 47/3]`: `4 (Z4) + [04]`
+      rw [max_eq_left (by linarith)] at z
+      have h04 := four h (u := 37 - a) (v := 37 - a) (w := 37 - a) (z := 37 - a) (by linarith)
         (by linarith) (by linarith) (by linarith) (by linarith)
-      linarith
-  -- `X = 10 + a`
-  have h03 := three h (u := 37 - a) (v := 37 - a) (w := 37 - a) (by linarith) (by linarith)
+      linarith only [hP, z, h04, y0, c1]
+    · -- `lp-r6-n2-3`, `[47/3, 37/2]`: (Z4) and Lipschitz on `[a, Y]`
+      rw [max_eq_right (by linarith)] at z
+      have l := h.lip (by linarith : a ≤ 37 - a)
+      linarith only [hP, z, l, a0]
+  -- `lp-r6-n2-1`, `[37/3, 27/2]`, `s = 10`
+  -- row (1): (Z1) for `(D, Y, s + 2a)`
+  have r1 := three h (u := 37) (v := 37 - a) (w := 10 + a + a) (by norm_num) (by linarith)
     (by linarith) (by linarith)
-  have hX := three h (u := 37) (v := 37 - a) (w := 10 + a + a) (by norm_num) (by linarith)
+  rw [add_sub_cancel_right] at r1
+  -- row (2): (Z1) for `(D, D, s + a)`
+  have r2 := three h (u := 37) (v := 37) (w := 10 + a) (by norm_num) (by norm_num)
     (by linarith) (by linarith)
-  rw [add_sub_cancel_right] at hX
-  have hX2 := three h (u := 37) (v := 37) (w := 10 + a) (by norm_num) (by norm_num)
+  rw [add_sub_cancel_right, h.low (by linarith : (10 : ℝ) ≤ a)] at r2
+  -- row (3): `[03]`
+  have r3 := three h (u := 37 - a) (v := 37 - a) (w := 37 - a) (by linarith) (by linarith)
     (by linarith) (by linarith)
-  rw [add_sub_cancel_right, h.low (by linarith : (10 : ℝ) ≤ a)] at hX2
-  have r := h.refl (10 + a + a)
-  rw [show 84 - (10 + a + a) = 2 * (37 - a) by ring] at r
-  have r2 := h.refl (2 * (10 + a))
-  have m := h.mono (by linarith : 37 ≤ 84 - 2 * (10 + a))
-  have d := h.dilate (by linarith : 10 + a ≤ 37 - a) 2 0
-  simp only [Nat.cast_ofNat, Nat.cast_zero, zero_mul, add_zero] at d
-  linarith
+  -- row (4): Lipschitz on `[s + 2a, D]`
+  have r4 := h.lip (by linarith : 10 + a + a ≤ 37)
+  linarith only [hP, r1, r2, r3, r4, y0, c1]
 
 end Erdos361.Paper.Window
 end

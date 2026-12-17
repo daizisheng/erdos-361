@@ -363,8 +363,13 @@ theorem Z4 (h : Win L a G T) {D e : ℝ} (he : e ≤ D) (hlt : G e < G D) (haD :
   have s4 : G (H - j * a) - G (H - j * a - a) ≤
       G (e + a) - G e + max 0 (H - e - (j + 1) * a) := by
     rcases le_total (H - j * a) (e + a) with hc | hc
-    · have := h.wmono_a hc
-      rw [add_sub_cancel_right] at this
+    · -- the merge `(H - j a, e + a - (H - j a))`; its second window is `≥ 0`
+      have hjk : (j : ℝ) * a ≤ k * a := by rw [hkr]; gcongr; linarith
+      have hj0' : (0 : ℝ) ≤ j * a := by positivity
+      have i1 := h.win_a (x := H - j * a) (y := e + a - (H - j * a)) (by linarith)
+        (by linarith) (by linarith)
+      rw [show H - j * a + (e + a - (H - j * a)) = e + a by ring, add_sub_cancel_right] at i1
+      have i2 := h.mono (by linarith : e + a - (H - j * a) - a ≤ e + a - (H - j * a))
       linarith [le_max_left 0 (H - e - (j + 1) * a)]
     · have i1 := h.lip hc
       have i2 := h.mono (by linarith : e ≤ H - j * a - a)

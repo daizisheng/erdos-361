@@ -11,7 +11,8 @@ import Erdos361.Paper.Sharp
 Each entry gives the number, the title and the label of a result of the paper, followed by its
 Lean statement.  The proofs are one-line references to the place where the work is done; a few
 short ones only change the form of the statement.  The numbers and titles are those of the
-final version of 17 December 2026 (73 pages).
+version of 17 December 2026 (102 pages); every entry also gives the LaTeX label, which does not
+change when the paper is renumbered.
 
 ## Dictionary
 
@@ -21,7 +22,7 @@ final version of 17 December 2026 (73 pages).
 | `𝒢(n,m)` (sums with repetition) | `Entry.G n m` |
 | `g(n)`, `p(n)` | `snd n`, `leastPrime n` |
 | `P_m(d)`, `S(d)` | `stair m d`, `envelope d` |
-| `M'_n(d)`, `Γ_n(c)` | `mPrime n d`, `finalMainTerm c n` |
+| `M_n(d)`, `Γ_n(c)` | `mPrime n d`, `finalMainTerm c n` |
 | `L(t)` (for the cutoff `d`) | `periodL d t` |
 | a subset of `[0,∞) × G` | `Ω : G → Set ℝ`, the time sets of the labels |
 | `μ_G(Ω;d)` | `prefixMass Ω d` |
@@ -237,7 +238,7 @@ theorem lem_complementary_transfer_iv (hp : (Nat.card π.ker).Prime) (hM : RelSo
 
 /-- **Proposition 2.6 (Relative divisor bound)**, `prop:relative-divisor`.  The supremum `h_*(d)`
 appears as "for some `k`" when the labels generate `G`, and through the bound `d/(n+1)`, `n d ≤ 1`,
-of Proposition 5.6 in general. -/
+of Proposition 5.7 (`prop:divisor-bound`) in general. -/
 theorem prop_relative_divisor (hM : RelSource M) (hd : 0 < d)
     (hJ : 0 < prefixMass (safe M ν) d) :
     (labels M d = ⊤ → ∃ k : ℕ, 1 ≤ k ∧
@@ -253,7 +254,7 @@ theorem prop_relative_divisor (hM : RelSource M) (hd : 0 < d)
 end kernel
 
 open scoped Classical in
-/-- **Proposition 2.7 (Large prime kernels in the upper window)**, `prop:upper-large-prime`. -/
+/-- **Proposition 2.8 (Large prime kernels in the upper window)**, `prop:upper-large-prime`. -/
 theorem prop_upper_large_prime {p : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) {G H : Type} [AddCommGroup G]
     [Fintype G] [AddCommGroup H] [Fintype H] (π : G →+ H) (hπ : Function.Surjective π)
     (hk : Nat.card π.ker = p) (h6 : Nat.Coprime (Fintype.card G) 6) (ν : G) {d : ℝ}
@@ -288,7 +289,7 @@ theorem pays_of_five_le {ν : G} {d B : ℝ} (hd : 0 < d) (hd2 : d ≤ 1 / 2) (h
     have : d - 1 / 2 ≤ 0 := by linarith
     norm_num [sum_range_succ, max_eq_right hd.le, this]
 
-/-- **Theorem 2.8 (Upper window)**, `thm:upper-window`. -/
+/-- **Theorem 2.9 (Upper window)**, `thm:upper-window`. -/
 theorem thm_upper_window {ν : G} {d B : ℝ} (hd1 : 1 / 3 ≤ d) (hd2 : d ≤ 1 / 2)
     (hS : envelope d ≤ B) (hJ : ∀ J : AddSubgroup G, ν ∉ J → d / (J.index : ℝ) ≤ B)
     (hP : ∀ p : ℕ, p.Prime → 5 ≤ p → p ∣ Fintype.card G → ¬ InMul p ν → stair p d ≤ B) :
@@ -297,7 +298,7 @@ theorem thm_upper_window {ν : G} {d B : ℝ} (hd1 : 1 / 3 ≤ d) (hd2 : d ≤ 1
   exact ⟨Shortcut.W8UP.ordinarySup_le h.nonneg fun Ω hΩ => upperOrdinary G ν d B hd1 hd2 h Ω hΩ,
     upperRelative G ν d B hd1 hd2 h⟩
 
-/-- **Theorem 2.9 (Small cutoffs)**, `thm:small-cutoff`. -/
+/-- **Theorem 2.10 (Small cutoffs)**, `thm:small-cutoff`. -/
 theorem thm_small_cutoff (ν : G) {d : ℝ} (hd : 0 < d) (hd3 : d < 1 / 3) :
     relSup ν d ≤ abelianBudget ν d :=
   lowRelative G ν d _ hd hd3 (pays_abelianBudget ν hd.le (by linarith))
@@ -329,17 +330,17 @@ theorem prop_S_formula :
     SFormula (2 / 5) (3 / 7) (59 / 140) (1 / 10) ∧
     SFormula (3 / 7) (1 / 2) (37 / 84) (3 / 28) := ⟨fun _ hm => S_formula_low hm, S_formula_rows⟩
 
-/-- **Corollary 3.4**, `cor:S-middle`. -/
+/-- **Corollary 3.5**, `cor:S-middle`. -/
 theorem cor_S_middle {v : ℝ} (h1 : 1 / 3 ≤ v) (h2 : v ≤ 1 / 2) :
     envelope v = max (1 / 12) (max (min v (2 / 5) - 3 / 10)
       (max (min v (3 / 7) - 9 / 28) (v - 1 / 3))) := S_middle h1 h2
 
-/-- **Lemma 3.5 (Finite selection principle)**, `lem:finite-selection`. -/
+/-- **Lemma 3.6 (Finite selection principle)**, `lem:finite-selection`. -/
 theorem lem_finite_selection {d : ℝ} (hd : 0 < d) (hd2 : d ≤ 1 / 2) {m : ℕ} (h16 : 16 ≤ m)
     (hm : 2 * ⌊1 / d⌋₊ + 1 ≤ m) : d / m ≤ stair m d ∧ stair m d ≤ envelope d :=
   ⟨div_le_stair (by omega) hd.le, finite_selection hd hd2 h16 hm⟩
 
-/-- **Lemma 3.6**, `lem:S-lower-bounds` (a), with `r = 1/d` and `n ≤ r ≤ n + 1`. -/
+/-- **Lemma 3.7**, `lem:S-lower-bounds` (a), with `r = 1/d` and `n ≤ r ≤ n + 1`. -/
 theorem lem_S_lower_bounds_a {r : ℝ} {n : ℕ} (hn : 1 ≤ n) (h : (n : ℝ) ≤ r) (h' : r ≤ n + 1) :
     2 - 2 * r / (n + 1) ≤ 2 * (r * envelope (1 / r)) ∧
     2 * r / ((n + 1) * (n + 2)) ≤ 2 * (r * envelope (1 / r)) ∧
@@ -348,27 +349,27 @@ theorem lem_S_lower_bounds_a {r : ℝ} {n : ℕ} (hn : 1 ≤ n) (h : (n : ℝ) �
   exact ⟨Num.W_ge_line hr le_rfl n hn h h', Num.W_ge_band hr le_rfl n h',
     Num.W_ge_const le_rfl n hn h h'⟩
 
-/-- **Lemma 3.6**, `lem:S-lower-bounds` (b), with `r = 1/d`. -/
+/-- **Lemma 3.7**, `lem:S-lower-bounds` (b), with `r = 1/d`. -/
 theorem lem_S_lower_bounds_b {r : ℝ} (h2 : 2 ≤ r) (h3 : r ≤ 3) :
     2 - 2 * r / 3 ≤ 2 * (r * envelope (1 / r)) ∧
     5 / 6 - 11 * r / 72 ≤ 2 * (r * envelope (1 / r)) ∧
     r / 6 ≤ 2 * (r * envelope (1 / r)) := Num.W_upper h2 h3 le_rfl
 
-/-- **Lemma 3.6**, `lem:S-lower-bounds` (c), with `r = 1/d`. -/
+/-- **Lemma 3.7**, `lem:S-lower-bounds` (c), with `r = 1/d`. -/
 theorem lem_S_lower_bounds_c {r : ℝ} (h3 : 3 ≤ r) (h4 : r ≤ 4) :
     2 - r / 2 ≤ 2 * (r * envelope (1 / r)) ∧ (28 - r) / 69 ≤ 2 * (r * envelope (1 / r)) ∧
     28 / 79 ≤ 2 * (r * envelope (1 / r)) := Num.W_three h3 h4 le_rfl
 
-/-- **Proposition 3.7**, `prop:basic-lower`, the set `A`. -/
+/-- **Proposition 3.8**, `prop:basic-lower`, the set `A`. -/
 theorem prop_basic_lower {d : ℝ} (hd : 0 < d) (hd2 : d ≤ 1 / 2) {n : ℕ} (hn : 1 ≤ n) :
     ∃ A : Finset ℕ, (∀ x ∈ A, 1 ≤ x ∧ (x : ℝ) < d * n) ∧ n ∉ AddSubmonoid.closure (A : Set ℕ) ∧
       n * mPrime n d - 6 ≤ A.card := basic_lower hd hd2 hn
 
-/-- **Proposition 3.7**, `prop:basic-lower`, the consequence for `F_c(n)`. -/
+/-- **Proposition 3.8**, `prop:basic-lower`, the consequence for `F_c(n)`. -/
 theorem prop_basic_lower' {c : ℝ} (hc : 0 < c) {n : ℕ} (hn : 1 ≤ n) :
     (n : ℝ) * finalMainTerm c n - 7 ≤ subsetSumAvoidanceNumber c n := basic_lower_F hc hn
 
-/-- **Proposition 3.8**, `prop:sharp-lower`, proved in Appendix C. -/
+/-- **Proposition 3.9**, `prop:sharp-lower`, proved in Appendix C. -/
 theorem prop_sharp_lower (c : ℝ) (hc : 0 < c) (n : ℕ) (hn : 1 ≤ n) :
     (n : ℝ) * finalMainTerm c n - 2 ≤ subsetSumAvoidanceNumber c n := sharp_lower c hc n hn
 
@@ -420,8 +421,8 @@ theorem lem_kneser [DecidableEq Q] (A B : Finset Q) :
 
 open CoreJia.RealFiniteGrowth (mass) in
 open CoreJia.MultiSourceAlgebra (sumFamilies) in
-/-- **Lemma 5.3 (Mixed growth)**, `lem:mixed-growth`, with `j = k + 1`; `sumFamilies` is the
-sumset of a list of families. -/
+/-- **Lemma 5.3 (Mixed growth)**, `lem:mixed-growth`, with `j = k + 1`; `B`, `l` are `A`, `λ` of
+the text, and `sumFamilies` is the sumset of a list of families. -/
 theorem lem_mixed_growth [DecidableEq Q] {l : ℝ} (hl : 0 < l) (E B : Q → Set ℝ)
     (hE : ∀ q, IsCompact (E q)) (hB : ∀ q, IsCompact (B q)) (hE' : ∀ q, E q ⊆ Set.Icc 0 l)
     (hB' : ∀ q, B q ⊆ Set.Icc 0 l) (h0 : (0 : ℝ) ∈ E 0) {g : Q} (hg : l ∈ E g)
@@ -431,7 +432,8 @@ theorem lem_mixed_growth [DecidableEq Q] {l : ℝ} (hl : 0 < l) (E B : Q → Set
   CoreJia.MultiSourceGrowth.mixed_repeated_increment hl E B hE hB hE' hB' h0 hg hgen hne k
 
 /-- **Lemma 5.4 (Deficit bound)**, `lem:deficit-bound`, in the form of its last sentence: `C` is a
-source whose labels up to `d` generate the group, `E = C[d]`, and `B + C ⊆ B ⊆ C`. -/
+source whose labels up to `d` generate the group, `E = C[d]`, and `B + C ⊆ B ⊆ C`; `B` plays the
+role of `Y` of the text, with `A = B[d]`, and `t - prefixMass B t` is `def_Y(t)`. -/
 theorem lem_deficit_bound {C B : Q → Set ℝ} (hC : RelSource C) {d : ℝ} (hd : 0 < d)
     (hgen : labels C d = ⊤) (hx : 0 < prefixMass C d) (hB : ∀ q, MeasurableSet (B q))
     (hBC : ∀ q, B q ⊆ C q) (hadd : ∀ g h s t, s ∈ B g → t ∈ C h → s + t ∈ B (g + h))
@@ -445,7 +447,7 @@ section kernel
 variable {G H : Type} [AddCommGroup G] [Fintype G] [AddCommGroup H] [Fintype H]
 variable {π : G →+ H} {M : G → Set ℝ} {ν : G} {d : ℝ}
 
-/-- **Lemma 5.5 (Deficit monotonicity and subadditivity)**, `lem:deficit-subadd`, for the layers
+/-- **Lemma 5.6 (Deficit monotonicity and subadditivity)**, `lem:deficit-subadd`, for the layers
 `X_i` of a source and `β_i = (1 - μ(X_i[1]))/d`. -/
 theorem lem_deficit_subadd (hp : (Nat.card π.ker).Prime) (hM : RelSource M) (hd : 0 < d) :
     Monotone (fun i => (1 - prefixMass (layer π M i) 1) / d) ∧
@@ -459,21 +461,21 @@ end kernel
 section
 variable {Q : Type} [AddCommGroup Q] [Fintype Q]
 
-/-- **Proposition 5.6 (Divisor bound)**, `prop:divisor-bound`, when the labels up to `v` generate
+/-- **Proposition 5.7 (Divisor bound)**, `prop:divisor-bound`, when the labels up to `v` generate
 the group; `T ≥ 0` is any time missing from some label (`T = 1` in the paper). -/
 theorem prop_divisor_bound {C : Q → Set ℝ} (hC : RelSource C) {α : Q} {v T : ℝ} (hv : 0 < v)
     (hT : 0 ≤ T) (h : T ∉ C α) (hgen : labels C v = ⊤) :
     ∃ k : ℕ, 1 ≤ k ∧ prefixMass C v ≤ (2 * k * v - T) / (k * (k + 1)) :=
   divisor_bound_top hC hv hT h hgen
 
-/-- **Proposition 5.6**, `prop:divisor-bound`, for groups of order prime to `6`. -/
+/-- **Proposition 5.7**, `prop:divisor-bound`, for groups of order prime to `6`. -/
 theorem prop_divisor_bound' {C : Q → Set ℝ} (hC : RelSource C)
     (h6 : (Fintype.card Q).Coprime 6) {α : Q} {v T : ℝ} (hv : 0 < v) (hT : 0 ≤ T) (h : T ∉ C α) :
     prefixMass C v ≤ v / 5 ∨
       ∃ k : ℕ, 1 ≤ k ∧ prefixMass C v ≤ (2 * k * v - T) / (k * (k + 1)) :=
   divisor_bound hC h6 hv hT h
 
-/-- **Lemma 5.7 (Half-density ray)**, `lem:half-density-ray`. -/
+/-- **Lemma 5.9 (Half-density ray)**, `lem:half-density-ray`. -/
 theorem lem_half_density_ray {E : Q → Set ℝ} (hE : RelSource E) {d : ℝ} (hd : 0 < d)
     (hb : d / 2 < prefixMass E d) (g : Q) : Set.Ici (2 * (d - prefixMass E d)) ⊆ E g :=
   CoreJia.DenseConductor.ray_of_strict_half_density E hE.origin hE.closed hE.additive hd hb g
@@ -522,7 +524,8 @@ theorem prop_win_corners {a : ℝ} {F : ℝ → ℝ} {T : Set ℝ} (h : Window.W
 /-! # §7 Relative capacity: transfer, base case and divisor bound -/
 
 /-- **Lemma 7.2 (Safe windows)**, `lem:rel-window`, the case of two windows, from which the general
-one follows; `wnd S s t` is the measure of `S ∩ (t - s, t]`, and `τ = inf J'`. -/
+one follows; `M'`, `J'` are `N`, `N_J` of the text, `wnd S s t` is the measure of
+`S ∩ (t - s, t]`, and `τ = inf J' = inf N_J`. -/
 theorem lem_rel_window {M' J' : Set ℝ} (h : Scalar.WPair M' J') {s : ℝ} (h0 : 0 < s) (hs : s ∈ M')
     {τ u x : ℝ} (hτ : ∀ ε > 0, ∃ b ∈ J', b < τ + ε) (hu : τ ≤ u) (hx : 0 ≤ x)
     (hux : u + x ≤ 1 + s) :
@@ -590,7 +593,7 @@ theorem lem_pre_elem (N : ℕ) {z : ℝ} (hz : 0 < z) :
   ⟨fun _ b ha => areaF_le_areaf hz.le ha b, Area.areaF N hz.le, Area.areaf N hz.le,
     fun _ _ ha hw hN => trapezoid hz ha hw hN⟩
 
-/-- **Lemma 8.8 (First prefix)**, `lem:pre-first`; `areaU` is `U`. -/
+/-- **Lemma 8.8 (First prefix)**, `lem:pre-first`; `areaU` is `U`, and `θ` is `τ` of the text. -/
 theorem lem_pre_first (h : Rows p r W A l v β) (hx : 1 / 2 ≤ l 0) {z P θ c : ℝ} {B : ℝ → ℝ → ℝ}
     (hz : 0 ≤ z) (hθ : 0 < θ) (hθ1 : θ ≤ 1) (hB : Area (p - 1) z B) (hc : 0 < c) {n : ℕ}
     (hn : n + 1 ≤ p - 1) (hl : ∀ i ≤ n, 0 < l i)
@@ -599,7 +602,7 @@ theorem lem_pre_first (h : Rows p r W A l v β) (hx : 1 / 2 ≤ l 0) {z P θ c :
   dense_first h hx hz hθ hθ1 hB hc hn hl hβ
 
 /-- **Lemma 8.9 (Second prefix)**, `lem:pre-second` (i) and (ii), with `1 - r + c - P = w'` and
-`1 - r + c - y = w`. -/
+`1 - r + c - y = w`; `y` is `ȳ` of the text. -/
 theorem lem_pre_second {N e : ℕ} (he : e ≤ N) {z c r P y : ℝ} {v : ℕ → ℝ} (hz : 0 ≤ z)
     (hv : ∀ j < e, v j ≤ 1 - r + c * (1 - j * z)) :
     z * ∑ j ∈ range e, (v j - P) ≤ z * max 0 (1 - r + c - P) + areaF N z c (1 - r + c - P) ∧
@@ -608,7 +611,7 @@ theorem lem_pre_second {N e : ℕ} (he : e ≤ N) {z c r P y : ℝ} {v : ℕ →
   ⟨second_left he hz hv, fun h1 h2 => second_mid he hz hv h1 h2⟩
 
 /-- **Lemma 8.10 (Four sufficient inequalities)**, `lem:pre-sums`; `EndD` consists of the four
-inequalities (8.3), `eq:pre-D`, with `H` for `A*`. -/
+inequalities (8.4), `eq:pre-D`, with `H` for `A*`; `θ` is `τ` of the text. -/
 theorem lem_pre_sums (h : Rows p r W A l v β) (hp : 3 ≤ p) (hx : 1 / 2 ≤ l 0)
     {z θ t P y W' H : ℝ} {B : ℝ → ℝ → ℝ} (hz : z * ((p : ℝ) - 1) = 1) (hP : 0 ≤ P) (hPy : P ≤ y)
     (hy : v 0 ≤ y) (hpair : ∀ i j, 0 < l i → 0 < v j → p - 1 ≤ i + j → l i + v j ≤ P)
@@ -616,8 +619,8 @@ theorem lem_pre_sums (h : Rows p r W A l v β) (hp : 3 ≤ p) (hx : 1 / 2 ≤ l 
     (hD : EndD B z r (l 0) y P W' θ H t) : ∑ i ∈ range p, (l i + v i) ≤ p * W' :=
   two_prefix_dense h hp hx hz hP hPy hy hpair hB hθ hθ1 hH hD
 
-/-- **Lemma 8.12 (Vertex principle)**, `lem:pre-convex`, along one segment; the passage to boxes is
-by iteration. -/
+/-- **Lemma 8.13 (Vertex principle)**, `lem:pre-convex`, along one segment (`θ` is `τ` of the
+text); the passage to boxes is by iteration. -/
 theorem lem_pre_convex {N : ℕ} {z θ t : ℝ} {B : ℝ → ℝ → ℝ} (hB : Area N z B) (hθ : 0 < θ)
     {s r0 r1 x0 x1 y0 y1 P0 P1 W0 W1 H0 H1 : ℝ} (h0 : 0 ≤ s) (h1 : s ≤ 1) (hr0 : 1 < r0)
     (hr1 : 1 < r1) (hy0 : 0 ≤ y0) (hy1 : 0 ≤ y1) (hH0 : 0 < H0) (hH1 : 0 < H1)
@@ -751,7 +754,8 @@ theorem lem_up_coprime3 (h3 : ¬ 3 ∣ Fintype.card Q) {ν : Q} (hν : InMul 2 �
     (hd1 : 1 / 3 ≤ d) (hd2 : d ≤ 1 / 2) (hB : Pays ν d B) : relSup ν d ≤ B :=
   relSup_coprime_three scalarRelative upperKernel hd1 hd2 _ Q rfl h3 ν hν hB
 
-/-- **Lemma 10.3 (Order-$3$ kernels)**, `lem:up-order3`, for closed `E_j`. -/
+/-- **Lemma 10.3 (Order-$3$ kernels)**, `lem:up-order3`, for closed `E_j`; `(b, x, c, u, v, w)` are
+`(e_0, e_1, e_2, y_0, y_1, y_2)` of the text. -/
 theorem lem_up_order3 {P : Q → Set ℝ} (hP : RelSource P) {d B : ℝ} (hL : UpLow d B) {α ξ : Q}
     (hα : α ∈ labels P d) (hb : 2 * B < prefixMass P d) {E Y : ℕ → Q → Set ℝ}
     (hEc : ∀ j q, IsClosed (E j q)) (hYm : ∀ j q, MeasurableSet (Y j q))
@@ -832,7 +836,7 @@ section rows
 variable {p : ℕ} {r W : ℝ} {A : Prop} {l v β : ℕ → ℝ}
 
 /-- **Lemma 11.4 (Achieving lists)**, `lem:sm-L`; the list consists of `Y_j` and the `X_i`,
-`i ∈ w`, and the right side is `F_k` with `k = w.length + 1`.  In terms of layers: `row_word`. -/
+`i ∈ w`, and the right side is `φ_k` with `k = w.length + 1`.  In terms of layers: `row_word`. -/
 theorem lem_sm_L (h : Rows p r W A l v β) (j : ℕ) (w : List ℕ) (hw : w ≠ []) (hj : 0 < v j)
     (hi : ∀ i ∈ w, 0 < l i) (hm : p - 1 ≤ j + w.sum) :
     v j + (w.map l).sum ≤
@@ -893,7 +897,7 @@ theorem lem_sm_doubling {m : ℕ} (hm : 0 < m) {d : ℝ} (hd : 0 ≤ d) (hd2 : 2
   ⟨stair_double hm hd2, envelope_double hd⟩
 
 /-- **Proposition 11.11 (Kernels of order two)**, `prop:sm-order-two`: the bound passes from `H` to
-`G`, given Theorem 2.9 for `H`. -/
+`G`, given Theorem 2.10 (`thm:small-cutoff`) for `H`. -/
 theorem prop_sm_order_two (π : G →+ H) (hπ : Function.Surjective π) (hk : Nat.card π.ker = 2)
     (ih : ∀ (θ : H) (d B : ℝ), 0 < d → d < 1 / 3 → Pays θ d B → relSup θ d ≤ B)
     {ν : G} {d B : ℝ} (hd : 0 < d) (hd3 : d < 1 / 3) (hB : Pays ν d B) : relSup ν d ≤ B :=
@@ -943,12 +947,12 @@ theorem prop_lg_dense_middle (h : LowRows p r W A l v β) (hp : 11 ≤ p) (hr : 
     (hx : 1 / 2 < l 0) : ∑ i ∈ range p, (l i + v i) ≤ p * W :=
   lowCount_mid_dense p r W A l v β h hp hr hx
 
-/-- **Proposition 12.3**, `prop:lg-dense-long`; `0 < l 1` is the standing assumption `I ≥ 1`. -/
+/-- **Proposition 12.4**, `prop:lg-dense-long`; `0 < l 1` is the standing assumption `I ≥ 1`. -/
 theorem prop_lg_dense_long (h : LowRows p r W A l v β) (hp : 11 ≤ p) (hr : 6 ≤ r)
     (hx : 1 / 2 < l 0) (h1 : 0 < l 1) : ∑ i ∈ range p, (l i + v i) ≤ p * W :=
   lowCount_long_dense p r W A l v β h hp hr hx h1
 
-/-- **Lemma 12.4 (Chord variant of the two-prefix estimate)**, `lem:lg-chord`, with `p = m + 1`,
+/-- **Lemma 12.5 (Chord variant of the two-prefix estimate)**, `lem:lg-chord`, with `p = m + 1`,
 `W'` written `w`, and `H`, `P` for the numbers with a tilde; `SQ` consists of the four
 inequalities. -/
 theorem lem_lg_chord {m : ℕ} {w z lam c t H P : ℝ} (h : Rows (m + 1) r W A l v β) (hW : 0 ≤ W)
@@ -958,17 +962,17 @@ theorem lem_lg_chord {m : ℕ} {w z lam c t H P : ℝ} (h : Rows (m + 1) r W A l
     ∑ i ∈ range (m + 1), (l i + v i) ≤ ((m + 1 : ℕ) : ℝ) * W :=
   Mid.sparse_of_SQ h hW hz hm hr hw hH hPH hP0 hP hlam hlam' hc D
 
-/-- **Proposition 12.5**, `prop:lg-sparse-middle`. -/
+/-- **Proposition 12.6**, `prop:lg-sparse-middle`. -/
 theorem prop_lg_sparse_middle (h : LowRows p r W A l v β) (hp : 11 ≤ p) (hr : r ≤ 7)
     (hx : l 0 ≤ 1 / 2) : ∑ i ∈ range p, (l i + v i) ≤ p * W :=
   lowCount_mid_sparse p r W A l v β h hp hr hx
 
-/-- **Proposition 12.6**, `prop:lg-sparse-long`. -/
+/-- **Proposition 12.7**, `prop:lg-sparse-long`. -/
 theorem prop_lg_sparse_long (h : LowRows p r W A l v β) (hp : 11 ≤ p) (hr : 7 ≤ r)
     (hx : l 0 ≤ 1 / 2) (h1 : 0 < l 1) : ∑ i ∈ range p, (l i + v i) ≤ p * W :=
   lowCount_long_sparse p r W A l v β h hp hr hx h1
 
-/-- **Corollary 12.7**, `cor:lg-done`. -/
+/-- **Corollary 12.8**, `cor:lg-done`. -/
 theorem cor_lg_done (h : LowRows p r W A l v β) (hp : 11 ≤ p) :
     ∑ i ∈ range p, (l i + v i) ≤ p * W := lowCount_large p r W A l v β hp h
 
@@ -995,7 +999,7 @@ theorem prop_reverse_rounding {q : ℕ} [NeZero q] {Ω : ZMod q → Set ℝ} {ν
     prefixMass Ω d ≤ (Entry.G n ⌊d * n⌋₊ : ℝ) / n + (q / ρ + q) / n :=
   reverse_rounding hΩ hρ hgap hn hν
 
-/-- **Lemma B.1**, `lem:win-low`: the corners `t_m`, `m ≥ 4`, with `n = m + 3`. -/
+/-- **Lemma B.2**, `lem:win-low`: the corners `t_m`, `m ≥ 4`, with `n = m + 3`. -/
 theorem lem_win_low {a : ℝ} {F : ℝ → ℝ} {T : Set ℝ} (h : Window.Win 1 a F T) (n : ℕ)
     (hn : 7 ≤ n) : F (n / ((n - 1) * (n - 2))) ≤ 1 / ((n - 1) * (n - 2)) := by
   simpa using Window.low_corners h n hn
@@ -1024,18 +1028,20 @@ the place where they are used, sometimes in another form.
 * Lemma 7.3, `lem:rel-checks`.
 * Lemma 9.7, `lem:up-checks` (a)-(c).
 * Lemma 11.14 (Finite checks), `lem:sm-checks` (C1).
-* Lemma 12.8, `lem:lg-checks`.
+* Lemma 12.9, `lem:lg-checks`.
 * Lemma 13.4, `lem:fs-checks`.
-* Lemma B.2 (Finite checks), `lem:win-checks`.
+* Lemma B.3 (Finite checks), `lem:win-checks`.
 
 *Not formalized at all.*  Part (C2) of Lemma 11.14, `lem:sm-checks`, a consistency check that no
 proof uses.
 
 Remark 8.11, `rem:pre-usage`, explains how Lemma 8.10 is applied and needs no proof.
 
-Tables 2, 3 and 8 (`tab:notation`, `tab:regimes`, `tab:formal-map`) are overviews.  Tables 5, 6, 7,
-9 and 10 (`tab:bands`, `tab:up-endpoints`, `tab:lg-sparse`, `tab:app-corners-map`,
-`tab:finite-checks`) contain data for proofs or lists of checks.  None of them has an entry here. -/
+Tables 2, 3 and 11 (`tab:notation`, `tab:regimes`, `tab:formal-map`) are overviews.  Tables 5–10,
+B.1, C.1, D.1 and the certificate tables of Appendix B (`tab:up-endpoints`, `tab:up-short-cases`,
+`tab:up-checks-cd`, `tab:lg-Wtilde`, `tab:lg-sparse`, `tab:small`, `tab:app-corners-map`,
+`tab:prime-endpoints`, `tab:finite-checks`, `tab:cert-*`) contain data for proofs or lists of
+checks.  None of them has an entry here. -/
 
 end Erdos361.Paper.Index
 end

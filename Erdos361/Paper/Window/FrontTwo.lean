@@ -97,42 +97,62 @@ private theorem col (h : Win L a G T) {D Y : ℝ} (hY : Y = D - a) (h2 : 2 * a �
   have m := h.mono (by linarith : Y ≤ L - 6 * a)
   linarith
 
-/-- (Z6): `P₂ ≥ 2 y + A`, `P₁ - P₂ ≥ max (P, G₃ - A)`, `P₀ - P₁ ≥ 2 x`,
-for `P₀ = G (2 D)`, `P₁ = G (D + Y)`, `P₂ = G (2 Y)`. -/
+/-- (Z6): `P₂ ≥ 2 y + A` ((win-scale) on `[a, Y]`), `P₁ - P₂ ≥ P` (the merge `(D, Y)`),
+`P₀ - P₁ ≥ 2 x` (the merge `(D, D)`), for `P₀ = G (2 D)`, `P₁ = G (D + Y)`, `P₂ = G (2 Y)`. -/
 private theorem Z6 (h : Win L a G T) {D Y : ℝ} (hY : Y = D - a) (h2 : 2 * a ≤ D)
     (h3 : D ≤ 3 * a) (hL : 2 * D ≤ L + a) :
     2 * G Y + G (2 * a) ≤ G (2 * Y) ∧ G D ≤ G (D + Y) - G (2 * Y) ∧
-      G (3 * a) - G (2 * a) ≤ G (D + Y) - G (2 * Y) ∧
       2 * (G D - G Y) ≤ G (2 * D) - G (D + Y) := by
   have ha := h.a_pos
   have z : G (D - 2 * a) = 0 := h.low (by linarith)
   have z1 : G a = 0 := h.low le_rfl
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · have := an h 1 1 (u := Y) (v := Y) (p := 2 * Y) (q := 2 * a) (r' := a) (s' := a) (by simp)
-      (by simp) (by linarith) (by linarith) (by ring) (by ring)
+  refine ⟨?_, ?_, ?_⟩
+  · have := h.dilate (by linarith : a ≤ Y) 2 0
+    rw [show ((2 : ℕ) : ℝ) * Y + ((0 : ℕ) : ℝ) * a = 2 * Y by push_cast; ring,
+      show ((2 : ℕ) : ℝ) * a + ((0 : ℕ) : ℝ) * a = 2 * a by push_cast; ring] at this
+    push_cast at this
     linarith
   · have := ws h (x := D) (y := Y) (z := D + Y) (x' := Y) (y' := D - 2 * a) (z' := 2 * Y)
       (by linarith) (by linarith) rfl hY (by linarith) (by linarith) (by linarith)
     linarith
-  · have := h.wmono_a (by linarith : 3 * a ≤ D + Y)
-    rwa [show 3 * a - a = 2 * a by ring, show D + Y - a = 2 * Y by rw [hY]; ring] at this
   · have := ws h (x := D) (y := D) (z := 2 * D) (x' := Y) (y' := Y) (z' := D + Y)
       (by linarith) (by linarith) (by ring) hY hY (by linarith) hL
     linarith
 
-/-- If `3 a ≥ L - 2 D`, then `2 P ≤ 2 D - L / 2`. -/
-private theorem far (h : Win L a G T) {D : ℝ} (h2 : 2 * a ≤ D) (h3 : D ≤ 3 * a)
-    (hL : 2 * D ≤ L + a) (hh : L - 2 * D ≤ 3 * a) : 2 * G D ≤ 2 * D - L / 2 := by
-  obtain ⟨i1, -, i3, i4⟩ := Z6 h rfl h2 h3 hL
-  have r := rf h (s := L - 2 * D) (t := 2 * D) (by ring)
-  have m := h.mono hh
-  linarith
+/-- If `3 a ≥ L - 2 D` (and `2 D - 4 a ≤ a`), then `2 P ≤ 2 D - L / 2`.  The rows of the
+certificates `lp-r2-n2-5` and `r123-r3-n2-top`: the merges `(D, D)` and `(3a, 2D - 4a)`,
+(win-scale) on `[a, D - a]`, reflection at `2 D`, monotonicity on `[L - 2 D, 3 a]`. -/
+private theorem far (h : Win L a G T) {D : ℝ} (h2 : 2 * a ≤ D) (h5 : 2 * D ≤ 5 * a)
+    (hL : 2 * D ≤ L + a) (hh : L - 2 * D ≤ 3 * a) :
+    2 * G D ≤ 2 * D - L / 2 := by
+  have ha := h.a_pos
+  -- `F(t) = 0` for `t ≤ a`
+  have z1 : G (2 * D - 4 * a) = 0 := h.low (by linarith)
+  have z2 : G (2 * D - 5 * a) = 0 := h.low (by linarith)
+  have z3 : G a = 0 := h.low le_rfl
+  -- (1) the merge `(D, D)`
+  have r1 := ws h (x := D) (y := D) (z := 2 * D) (x' := D - a) (y' := D - a) (z' := 2 * D - a)
+    (by linarith) (by linarith) (by ring) rfl rfl (by ring) hL
+  -- (2) the merge `(3a, 2D - 4a)`
+  have r2 := ws h (x := 3 * a) (y := 2 * D - 4 * a) (z := 2 * D - a) (x' := 2 * a)
+    (y' := 2 * D - 5 * a) (z' := 2 * D - 2 * a) (by linarith) (by linarith) (by ring) (by ring)
+    (by ring) (by ring) (by linarith)
+  -- (3) (win-scale) with `n = 2`, `m = 0` on `[a, D - a]`
+  have r3 := h.dilate (by linarith : a ≤ D - a) 2 0
+  rw [show ((2 : ℕ) : ℝ) * (D - a) + ((0 : ℕ) : ℝ) * a = 2 * D - 2 * a by push_cast; ring,
+    show ((2 : ℕ) : ℝ) * a + ((0 : ℕ) : ℝ) * a = 2 * a by push_cast; ring] at r3
+  push_cast at r3
+  -- (4) reflection at `2 D`
+  have r4 := rf h (s := L - 2 * D) (t := 2 * D) (by ring)
+  -- (5) monotonicity on `[L - 2 D, 3 a]`
+  have r5 := h.mono hh
+  linarith only [r1, r2, r3, r4, r5, z1, z2, z3]
 
 /-- The slice `[s,Y] + [2a,D]`, `s = L - 2 D - 2 a`: `3 P - y - A - b ≤ 2 D - L / 2`. -/
 private theorem mid (h : Win L a G T) {D Y s : ℝ} (hY : Y = D - a) (hs : s = L - 2 * D - 2 * a)
     (h2 : 2 * a ≤ D) (h3 : D ≤ 3 * a) (hL : 2 * D ≤ L + a) (hlt : G s < G Y) :
     3 * G D - G Y - G (2 * a) - G s ≤ 2 * D - L / 2 := by
-  obtain ⟨-, -, -, i4⟩ := Z6 h hY h2 h3 hL
+  obtain ⟨-, -, i4⟩ := Z6 h hY h2 h3 hL
   have i := sl h hlt 2 (w := D) (r := 2 * a) (p := D + Y) (q := L - 2 * D) (by norm_num) h2
     (by ring) (by rw [hs]; ring)
   have r := rf h (s := L - 2 * D) (t := 2 * D) (by ring)
@@ -140,58 +160,74 @@ private theorem mid (h : Win L a G T) {D Y s : ℝ} (hY : Y = D - a) (hs : s = L
 
 end Tools
 
-/-- First row, two windows. -/
+/-- First row, two windows (paper §B.3, Row 1: the certificates of `pw-r1-n2` and
+`lp-r1-n2-3`, `lp-r1-n2-4`, `lp-r1-n2-5`). -/
 theorem front_two_1 : Row 280 79 70 14 2 := by
   intro a G T h _ _ h2 h3
   push_cast at h2 h3
   replace h3 : 79 ≤ 3 * a := by linarith
-  rcases le_total a (63 / 2) with q | q
-  · exact begin2 h h2 h3 (by norm_num) (by norm_num) (by norm_num)
-      (by linarith)
-  rcases le_total a (98 / 3) with q1 | q1
-  · have i1 := br h (D := 79) 3 1 rfl h2 h3 le_rfl (by push_cast; linarith)
-    have i2 := br h (D := 79) 2 3 rfl h2 h3 le_rfl (by push_cast; linarith)
-    push_cast at i1 i2; linarith
-  rcases le_total a 36 with q4 | q4
-  · have i1 := br h (D := 79) 4 0 rfl h2 h3 q4 (by push_cast; linarith)
+  -- initial range, `a ≤ 2B = 28`: `[22]` gives `2P ≤ a`
+  rcases le_total a 28 with q0 | q0
+  · have i1 := br h (D := 79) 2 2 rfl h2 h3 le_rfl (by push_cast; linarith)
     push_cast at i1
-    rcases le_total a 34 with q2 | q2
-    · have i2 := br h (D := 79) 1 5 rfl h2 h3 le_rfl (by push_cast; linarith)
-      push_cast at i2; linarith
-    rcases le_total a 35 with q3 | q3
-    · have i2 := br h (D := 79) (M := 35) 0 7 rfl h2 h3 q3 (by push_cast; linarith)
-      push_cast at i2; linarith
-    · have i2 := col h (D := 79) rfl h2 h3 (by linarith) (by linarith)
-      linarith
+    linarith only [i1, q0]
+  -- `lp-r1-n2-1`, `[28, 154/5]`: `3[31] + [06]`
+  rcases le_total a (154 / 5) with q1 | q1
+  · have i1 := br h (D := 79) 3 1 rfl h2 h3 le_rfl (by push_cast; linarith)
+    have i2 := br h (D := 79) 0 6 rfl h2 h3 le_rfl (by push_cast; linarith)
+    push_cast at i1 i2
+    linarith only [i1, i2, q1]
+  -- `lp-r1-n2-2`, `[154/5, 98/3]`: `4[23] + [40]`, `[40]` with `max(a, 36) = 36`
+  rcases le_total a (98 / 3) with q2 | q2
+  · have i1 := br h (D := 79) 2 3 rfl h2 h3 le_rfl (by push_cast; linarith)
+    have i2 := br h (D := 79) (M := 36) 4 0 rfl h2 h3 (by linarith) (by push_cast; linarith)
+    push_cast at i1 i2
+    linarith only [i1, i2, q2]
+  -- `lp-r1-n2-3`, `[98/3, 273/8]`: `35[40] + 28[15] + 4[07]`, `[07]` with `max = 273 - 7a`
+  rcases le_total a (273 / 8) with q3 | q3
+  · have i1 := br h (D := 79) (M := 36) 4 0 rfl h2 h3 (by linarith) (by push_cast; linarith)
+    have i2 := br h (D := 79) 1 5 rfl h2 h3 le_rfl (by push_cast; linarith)
+    have i3 := br h (D := 79) (M := 273 - 7 * a) 0 7 rfl h2 h3 (by linarith)
+      (by push_cast; linarith)
+    push_cast at i1 i2 i3
+    linarith only [i1, i2, i3]
+  -- `lp-r1-n2-4`, `[273/8, 36]`: `13[40] + 4[07] + 4 (win-five)`
+  rcases le_total a 36 with q4 | q4
+  · have i1 := br h (D := 79) (M := 36) 4 0 rfl h2 h3 q4 (by push_cast; linarith)
+    have i2 := br h (D := 79) 0 7 rfl h2 h3 le_rfl (by push_cast; linarith)
+    have i3 := col h (D := 79) rfl h2 h3 (by linarith) (by linarith)
+    push_cast at i1 i2
+    linarith only [i1, i2, i3]
+  -- `lp-r1-n2-5`, `[36, 79/2]`: `8[40] + 5 (win-five) + 2 Lipschitz on [a, 79 - a]`
   have i1 := br h (D := 79) 4 0 rfl h2 h3 le_rfl (by push_cast; linarith)
+  have i2 := col h (D := 79) rfl h2 h3 (by linarith) (by linarith)
+  have i3 := h.lip (by linarith : a ≤ 79 - a)
+  rw [h.low le_rfl] at i3
   push_cast at i1
-  rcases le_total a 38 with q5 | q5
-  · have i2 := col h (D := 79) rfl h2 h3 (by linarith) (by linarith)
-    linarith
-  · have i2 := h.lip (by linarith : a ≤ 79 - a)
-    rw [h.low le_rfl] at i2
-    linarith
+  linarith only [i1, i2, i3, q4]
 
-/-- Second row, two windows. -/
+/-- Second row, two windows (paper §B.3, Row 2: the certificates of `pw-r2-n2` and
+`lp-r2-n2-3`, `lp-r2-n2-4`, `lp-r2-n2-5`). -/
 theorem front_two_2 : Row 3080 921 880 165 2 := by
   intro a G T h hl _ h2 h3
   push_cast at h2 h3
   replace h3 : 921 ≤ 3 * a := by linarith
+  -- initial ranges: `[22]` up to `2B`, then `lp-r2-n2-1` (`3[31] + 2[14]`) on `[2B, 11B/5]`
+  -- and `lp-r2-n2-2` (`3[31] + [06]`) on `[11B/5, 9B/4]`
   rcases le_total a (1485 / 4) with q | q
   · exact begin2 h h2 h3 (by norm_num) (by norm_num) (by norm_num)
       (by linarith)
+  -- `lp-r2-n2-5`, `[(L - 2D)/3, D/2] = [1238/3, 921/2]`: (Z6), `2P ≤ 302`
+  rcases le_total (1238 / 3) a with qf | qf
+  · have := far h (D := 921) h2 (by linarith) (by linarith) (by linarith)
+    linarith only [this]
   by_contra hB
   push Not at hB
-  have hfar : 3 * a ≤ 1238 := by
-    by_contra hh
-    have := far h (D := 921) h2 h3 (by linarith) (by linarith)
-    linarith
   have z1 : G a = 0 := h.low le_rfl
+  have z : G (921 - 2 * a) = 0 := h.low (by linarith)
   obtain ⟨Y, hY⟩ : ∃ Y, Y = 921 - a := ⟨_, rfl⟩
   obtain ⟨s, hs⟩ : ∃ s, s = 1238 - 2 * a := ⟨_, rfl⟩
-  have i31 := br h (D := 921) 3 1 hY h2 h3 le_rfl (by push_cast; linarith)
-  push_cast at i31
-  -- the three bounds for `b = G s`
+  -- the text: `2b ≤ 3B - a` for `b = F(s)`, and `[31]`, so `b < y`
   have b1 : G s ≤ 440 - a := by
     have := h.center (n := 7) (c := 440) h.time_zero (by norm_num) (by norm_num)
       (by linarith : a ≤ s)
@@ -208,13 +244,12 @@ theorem front_two_2 : Row 3080 921 880 165 2 := by
       rcases le_total a 385 with q' | q' <;> linarith
     · have := h.lip q
       linarith
-  have m := mid h (D := 921) (s := s) hY (by linarith) h2 h3 (by linarith) (by linarith)
-  have c := col h (D := 921) hY h2 h3 (by linarith) (by linarith)
-  -- the last two windows of `3 D`
-  have z : G (921 - 2 * a) = 0 := h.low (by linarith)
-  obtain ⟨-, -, -, w0⟩ := Z6 h (D := 921) hY h2 h3 (by linarith)
-  have w1 := ws h (x := 921) (y := Y) (z := 921 + Y) (x' := Y) (y' := 921 - 2 * a) (z' := 2 * Y)
-    (by linarith) (by linarith) rfl hY (by linarith) (by linarith) (by linarith)
+  have i31 := br h (D := 921) 3 1 hY h2 h3 le_rfl (by push_cast; linarith)
+  push_cast at i31
+  have hsY : G s < G Y := by linarith only [hB, i31, b3]
+  -- rows (1)–(5): the merges `(921, 921)`, `(1842, 921)`, `(1842, 921 - a)`, reflections at
+  -- `2763` (with `F(317) = 0`) and `2763 - 2a`
+  obtain ⟨-, -, w0⟩ := Z6 h (D := 921) hY h2 h3 (by linarith)
   have v0 := ws h (x := 2 * 921) (y := 921) (z := 2763) (x' := 921 + Y) (y' := Y)
     (z' := 2763 - a) (by linarith) (by linarith) (by norm_num) (by linarith) hY rfl (by linarith)
   have v1 := ws h (x := 2 * 921) (y := Y) (z := 2763 - a) (x' := 921 + Y) (y' := 921 - 2 * a)
@@ -223,14 +258,21 @@ theorem front_two_2 : Row 3080 921 880 165 2 := by
   have r0 := rf h (s := 317) (t := 2763) (by norm_num)
   rw [h.low (by linarith : (317 : ℝ) ≤ a)] at r0
   have r1 := rf h (s := 317 + 2 * a) (t := 2763 - 2 * a) (by ring)
+  -- row (6): (win-slice) on `[a, Y]`, `[a, 3a - 604]`
+  have i := an h 1 1 (u := Y) (v := 3 * a - 604) (p := 317 + 2 * a) (q := 2 * a) (r' := a)
+    (s' := a) (by simp) (by simp) (by linarith) (by linarith) (by linarith) (by ring)
+  -- row (7): (win-star)
+  have m := mid h (D := 921) (s := s) hY (by linarith) h2 h3 (by linarith) hsY
+  -- (win-five)
+  have c := col h (D := 921) hY h2 h3 (by linarith) (by linarith)
   rcases le_total a (1525 / 4) with q1 | q1
-  · have i := an h 1 1 (u := Y) (v := 3 * a - 604) (p := 317 + 2 * a) (q := 2 * a) (r' := a)
-      (s' := a) (by simp) (by simp) (by linarith) (by linarith) (by linarith) (by ring)
-    have := h.mono (by linarith : s ≤ 3 * a - 604)
-    linarith
-  · obtain ⟨i, -⟩ := Z6 h (D := 921) hY h2 h3 (by linarith)
-    have := h.mono (by linarith : 2 * Y ≤ 317 + 2 * a)
-    rcases le_total a 400 with q2 | q2 <;> linarith
+  · -- `lp-r2-n2-3`, `[1485/4, 1525/4]`; row (8): monotonicity on `[s, 3a - 604]`
+    have r8 := h.mono (by linarith : s ≤ 3 * a - 604)
+    linarith only [hB, w0, v0, v1, r0, r1, i, m, r8, c, hY, z, z1, q1]
+  · -- `lp-r2-n2-4`, `[1525/4, 1238/3]`; rows (9), (10): centre `440` and Lipschitz on
+    -- `[a, s]`; row (11): monotonicity on `[Y, 3a - 604]`
+    have r11 := h.mono (by linarith : Y ≤ 3 * a - 604)
+    linarith only [hB, w0, v0, v1, r0, r1, i, m, c, b1, b2, r11, hY, z, z1]
 
 /-- Third row, two windows. -/
 theorem front_two_3 : Row 220 67 66 12 2 := by
@@ -244,7 +286,7 @@ theorem front_two_3 : Row 220 67 66 12 2 := by
   push Not at hB
   have hfar : 3 * a ≤ 86 := by
     by_contra hh
-    have := far h (D := 67) h2 h3 (by linarith) (by linarith)
+    have := far h (D := 67) h2 (by linarith) (by linarith) (by linarith)
     linarith
   have z1 : G a = 0 := h.low le_rfl
   obtain ⟨Y, hY⟩ : ∃ Y, Y = 67 - a := ⟨_, rfl⟩
@@ -258,7 +300,7 @@ theorem front_two_3 : Row 220 67 66 12 2 := by
     linarith
   have m := mid h (D := 67) (s := s) hY (by linarith) h2 h3 (by linarith) (by linarith)
   have z : G (67 - 2 * a) = 0 := h.low (by linarith)
-  obtain ⟨p2, p1, -, w0⟩ := Z6 h (D := 67) hY h2 h3 (by linarith)
+  obtain ⟨p2, p1, w0⟩ := Z6 h (D := 67) hY h2 h3 (by linarith)
   -- `R = P₂ - 2 y ≥ h - 2 u`
   have R := h.dilate (by linarith : 33 ≤ Y) 2 0
   norm_num at R

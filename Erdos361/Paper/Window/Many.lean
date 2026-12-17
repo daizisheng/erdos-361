@@ -51,7 +51,17 @@ theorem many1 (hZ : ∀ (L a : ℝ) (G : ℝ → ℝ) (T : Set ℝ), Win L a G T
     have m := hw.mono (by linarith : (43 : ℝ) ≤ 3 * a)
     norm_num at c
     linarith
+  -- `N = 4`: the first entry, `(s - p D/(N+1))_+ = 0` (paper §B.2)
+  rcases (show 4 ≤ N from h).eq_or_lt with h' | h'
   · have c := many_core hw (hZ _ _ _ _ hw) (p := 3) (s := 43) (by norm_num) h (by norm_num)
+      (by norm_num) (by norm_num) h1 h2
+    have l := many_left 4 h'.symm h2
+    push_cast at c l
+    have m := hw.mono (by linarith : (43 : ℝ) ≤ 3 * a)
+    norm_num at c
+    linarith
+  -- `N ≥ 5`: the low corner `t_5` (`n = 8`)
+  · have c := many_core hw (hZ _ _ _ _ hw) (p := 3) (s := 43) (by norm_num) h' (by norm_num)
       (by norm_num) (by norm_num) h1 h2
     have m := many_low hw hl 8 (by norm_num) (s := 43) (q := 20 / 3) (by norm_num) (by norm_num)
     have := hw.nonneg ((3 : ℕ) * a)

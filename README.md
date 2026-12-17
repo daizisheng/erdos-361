@@ -18,13 +18,13 @@ S(d)=\sup_{k\ge1}\,\Bigl|\,[0,d]\cap\bigcup_{j\ge1}\Bigl(\frac{j}{k+1},\frac{j}{
 where $|\cdot|$ is Lebesgue measure. For $0<d\le\frac12$ let
 
 ```math
-M'_n(d)=\max\Bigl(\frac{d}{q(n)},\ \sup_{p\ \mathrm{prime},\ p\nmid n}P_p(d),\ S(d)\Bigr),
+M_n(d)=\max\Bigl(\frac{d}{q(n)},\ \sup_{p\ \mathrm{prime},\ p\nmid n}P_p(d),\ S(d)\Bigr),
 ```
 
 and define $\Gamma_n(c)$ by
 
-* $\Gamma_n(c)=M'_n(c)$ for $0<c\le\frac12$;
-* $\Gamma_n(c)=c-\frac12+M'_n(1-c)$ for $\frac12<c<1$;
+* $\Gamma_n(c)=M_n(c)$ for $0<c\le\frac12$;
+* $\Gamma_n(c)=c-\frac12+M_n(1-c)$ for $\frac12<c<1$;
 * $\Gamma_n(c)=c-\frac12$ for $c\ge1$.
 
 **Theorem.** For every real $c>0$,
@@ -35,7 +35,7 @@ and define $\Gamma_n(c)$ by
 
 Moreover, $F_c(n)\ge n\,\Gamma_n(c)-2$ for all real $c>0$ and all $n\ge1$.
 
-The three terms of $M'_n$ correspond to three constructions:
+The three terms of $M_n$ correspond to three constructions:
 
 * multiples of the non-divisor $q(n)$;
 * a staircase of residues modulo a prime $p\nmid n$;
@@ -59,7 +59,7 @@ def Erdos361Asymptotic : Prop :=
 | $q(n)$ | `snd n` |
 | $P_p(d)$ | `stair p d` |
 | $S(d)$ | `envelope d` (with `gamma k` $=\bigcup_{j\ge1}(\frac{j}{k+2},\frac{j}{k+1})$, i.e. index shifted by one) |
-| $M'_n(d)$ | `mPrime n d` |
+| $M_n(d)$ | `mPrime n d` |
 | $\Gamma_n(c)$ | `finalMainTerm c n` |
 
 The asymptotic formula is proved in `Erdos361/Main.lean`. Both assertions together are stated in `Erdos361/Paper/SharpStatement.lean`
@@ -83,7 +83,7 @@ Also proved (namespace `Erdos361.Paper`):
 | For fixed $0<c<1$, $\Gamma_n(c)$ is periodic in $n$ with an explicit minimal period | `period_i` (periods 12 for $c=\frac34$ and 420 for $c=\frac3{10}$: `period_quarter`, `period_three_tenths`) |
 | $F_c(n)/n$ along $q(n)\to\infty$, and its limiting distribution | `period_ii`, `period_iii` |
 | Piecewise linear formula for $S(d)$ | `S_formula_low`, `S_formula_rows` |
-| In $M'_n$ only the least prime $p\nmid n$ matters | `mPrime_eq`, `finalMainTerm_eq` |
+| In $M_n$ only the least prime $p\nmid n$ matters | `mPrime_eq`, `finalMainTerm_eq` |
 | The extremal theorem for every finite abelian group | `ordinarySup_eq_budget` |
 
 ## Reading the proof alongside the paper
