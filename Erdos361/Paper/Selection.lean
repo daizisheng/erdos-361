@@ -3,7 +3,8 @@ import Erdos361.Paper.KernelTwoNum
 /-!
 # §3: monotonicity of the prime staircases and the finite selection principle
 
-* `stair_succ_le`, `stair_anti`: `P_{m+1}(d) ≤ P_m(d)` (`lem:Pm-monotone`);
+* `stair_succ_le`, `stair_anti`: `P_{m+1}(d) ≤ P_m(d)` (`lem:Pm-monotone`); `stair_succ_lt`: the
+  inequality is strict at the nodes of `P_{m+1}`;
 * `leastPrime n`: the least prime `p(n)` not dividing `n`, and `mPrime_eq`: the main term of
   `Statement.lean`, which takes a supremum over all primes `p ∤ n`, is the one of the paper;
 * `finite_selection`: `P_m(d) ≤ S(d)` for `m ≥ max(16, 2⌊1/d⌋+1)` (`lem:finite-selection`).
@@ -16,45 +17,70 @@ namespace Erdos361.Paper
 
 /-! ## Monotonicity -/
 
-/-- `lem:Pm-monotone`, in the form `m ≥ 1`, `P_{m+2} ≤ P_{m+1}`. -/
-theorem stair_succ_le {m : ℕ} (hm : 1 ≤ m) {d : ℝ} (h1 : d ≤ 1) :
-    stair (m + 2) d ≤ stair (m + 1) d := by
+/-- The interpolation behind `lem:Pm-monotone`: the node `j/(m+1)` is a convex combination of
+`j/m` and `(j-1)/m`, and the function `max 0 (d - ·)` is convex. -/
+private theorem interp_le (m : ℕ) (hm : 1 ≤ m) (d : ℝ) {j : ℕ} (hj : j ≤ m + 1) :
+    max 0 (d - (j : ℝ) / ((m + 1 : ℕ) : ℝ)) ≤
+      ((m : ℝ) + 1 - j) / (m + 1) * max 0 (d - (j : ℝ) / m) +
+        (j : ℝ) / (m + 1) * max 0 (d - ((j - 1 : ℕ) : ℝ) / m) := by
   have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
-  rw [stair_eq_sum (Nat.succ_pos m) h1, stair_eq_sum hm h1]
-  set f : ℕ → ℝ := fun k : ℕ => max 0 (d - (k : ℝ) / m) with hf
-  have hf0 : ∀ k : ℕ, 0 ≤ f k := fun k => le_max_left _ _
-  have hfk : ∀ k : ℕ, d - (k : ℝ) / m ≤ f k := fun k => le_max_right _ _
-  -- convexity, one term
-  have key : ∀ j ∈ Finset.range (m + 2), max 0 (d - (j : ℝ) / ((m + 1 : ℕ) : ℝ)) ≤
-      ((m : ℝ) + 1 - j) / (m + 1) * f j + (j : ℝ) / (m + 1) * f (j - 1) := by
-    intro j hj
-    have hj' : (j : ℝ) ≤ m + 1 := by exact_mod_cast Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-    have a1 : 0 ≤ ((m : ℝ) + 1 - j) / (m + 1) := div_nonneg (by linarith) (by positivity)
-    have a2 : 0 ≤ (j : ℝ) / (m + 1) := by positivity
-    refine max_le (add_nonneg (mul_nonneg a1 (hf0 _)) (mul_nonneg a2 (hf0 _))) ?_
-    refine le_trans (le_of_eq ?_)
-      (add_le_add (mul_le_mul_of_nonneg_left (hfk j) a1) (mul_le_mul_of_nonneg_left (hfk (j - 1)) a2))
-    rcases Nat.eq_zero_or_pos j with rfl | h0
-    · simp; field_simp
-    · rw [Nat.cast_sub h0]; push_cast; field_simp; ring
-  have hsum := Finset.sum_le_sum key
+  have hj' : (j : ℝ) ≤ m + 1 := by exact_mod_cast hj
+  have a1 : 0 ≤ ((m : ℝ) + 1 - j) / (m + 1) := div_nonneg (by linarith) (by positivity)
+  have a2 : 0 ≤ (j : ℝ) / (m + 1) := by positivity
+  refine max_le (add_nonneg (mul_nonneg a1 (le_max_left _ _)) (mul_nonneg a2 (le_max_left _ _))) ?_
+  refine le_trans (le_of_eq ?_) (add_le_add (mul_le_mul_of_nonneg_left (le_max_right 0 _) a1)
+    (mul_le_mul_of_nonneg_left (le_max_right 0 _) a2))
+  rcases Nat.eq_zero_or_pos j with rfl | h0
+  · simp; field_simp
+  · rw [Nat.cast_sub h0]; push_cast; field_simp; ring
+
+/-- The sum of the right-hand sides of `interp_le`. -/
+private theorem interp_sum {m : ℕ} (hm : 1 ≤ m) {d : ℝ} (h1 : d ≤ 1) :
+    (∑ j ∈ Finset.range (m + 2), (((m : ℝ) + 1 - j) / (m + 1) * max 0 (d - (j : ℝ) / m) +
+      (j : ℝ) / (m + 1) * max 0 (d - ((j - 1 : ℕ) : ℝ) / m))) / (m + 2 : ℕ) = stair (m + 1) d := by
+  have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
+  rw [stair_eq_sum hm h1]
   have e : ∀ n : ℕ, ∑ j ∈ Finset.range (n + 1),
-      (((m : ℝ) + 1 - j) / (m + 1) * f j + (j : ℝ) / (m + 1) * f (j - 1)) =
-      ∑ j ∈ Finset.range n, ((m : ℝ) + 2) / (m + 1) * f j + ((m : ℝ) + 1 - n) / (m + 1) * f n := by
+      (((m : ℝ) + 1 - j) / (m + 1) * max 0 (d - (j : ℝ) / m) +
+        (j : ℝ) / (m + 1) * max 0 (d - ((j - 1 : ℕ) : ℝ) / m)) =
+      ∑ j ∈ Finset.range n, ((m : ℝ) + 2) / (m + 1) * max 0 (d - (j : ℝ) / m) +
+        ((m : ℝ) + 1 - n) / (m + 1) * max 0 (d - (n : ℝ) / m) := by
     intro n
     induction n with
     | zero => simp
     | succ n ih =>
       rw [Finset.sum_range_succ, ih, Finset.sum_range_succ, Nat.add_sub_cancel]
       push_cast; field_simp; ring
-  rw [e (m + 1), ← Finset.mul_sum] at hsum
-  push_cast at hsum ⊢
-  rw [sub_self, zero_div, zero_mul, add_zero] at hsum
-  rw [div_le_div_iff₀ (by positivity) (by positivity)]
-  have h2 : ((m : ℝ) + 2) / (m + 1) * (∑ j ∈ Finset.range (m + 1), f j) * (m + 1) =
-      (∑ j ∈ Finset.range (m + 1), f j) * (m + 1 + 1) := by field_simp; ring
-  rw [← h2]
-  exact mul_le_mul_of_nonneg_right hsum (by positivity)
+  rw [e (m + 1), ← Finset.mul_sum]
+  push_cast
+  rw [sub_self, zero_div, zero_mul, add_zero]
+  field_simp
+
+/-- `lem:Pm-monotone`, in the form `m ≥ 1`, `P_{m+2} ≤ P_{m+1}`. -/
+theorem stair_succ_le {m : ℕ} (hm : 1 ≤ m) {d : ℝ} (h1 : d ≤ 1) :
+    stair (m + 2) d ≤ stair (m + 1) d := by
+  rw [stair_eq_sum (Nat.succ_pos m) h1, ← interp_sum hm h1]
+  exact div_le_div_of_nonneg_right (Finset.sum_le_sum fun j hj =>
+    interp_le m hm d (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj))) (Nat.cast_nonneg _)
+
+/-- The interpolation is strict at the nodes `d = q/(m+1)`, `0 < q ≤ m`, of `P_{m+2}`. -/
+theorem stair_succ_lt {m q : ℕ} (hq : 0 < q) (hqm : q ≤ m) :
+    stair (m + 2) ((q : ℝ) / (m + 1)) < stair (m + 1) ((q : ℝ) / (m + 1)) := by
+  have hm0 : (0 : ℝ) < m := by exact_mod_cast hq.trans_le hqm
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hq
+  have hqm' : (q : ℝ) ≤ m := by exact_mod_cast hqm
+  have h1 : (q : ℝ) / (m + 1) ≤ 1 := by rw [div_le_one (by positivity)]; linarith
+  rw [stair_eq_sum (Nat.succ_pos m) h1, ← interp_sum (hq.trans_le hqm) h1]
+  refine div_lt_div_of_pos_right (Finset.sum_lt_sum (fun j hj =>
+    interp_le m (hq.trans_le hqm) _ (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)))
+    ⟨q, Finset.mem_range.mpr (by omega), ?_⟩) (by positivity)
+  push_cast
+  rw [sub_self, max_self]
+  refine add_pos_of_nonneg_of_pos (mul_nonneg (div_nonneg (by linarith) (by positivity))
+    (le_max_left _ _)) (mul_pos (by positivity) (lt_max_of_lt_right ?_))
+  rw [Nat.cast_sub hq, sub_pos, div_lt_div_iff₀ hm0 (by positivity)]
+  push_cast
+  nlinarith
 
 /-- `P_m` is nonincreasing in `m ≥ 2`. -/
 theorem stair_anti {a b : ℕ} (ha : 2 ≤ a) (hab : a ≤ b) {d : ℝ} (h1 : d ≤ 1) :
@@ -70,22 +96,26 @@ theorem stair_mono (m : ℕ) {x y : ℝ} (h : x ≤ y) : stair m x ≤ stair m y
   exact div_le_div_of_nonneg_right (Finset.sum_le_sum fun _ _ =>
     max_le_max le_rfl (by linarith)) (Nat.cast_nonneg _)
 
-theorem stair_lip (m : ℕ) {x y : ℝ} (h : x ≤ y) : stair m y ≤ stair m x + (y - x) := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · simp [stair]; exact h
+/-- `P_m` has slope at most `1 - 1/m`. -/
+theorem stair_slope {m : ℕ} (hm : 1 ≤ m) {x y : ℝ} (h : x ≤ y) :
+    stair m y ≤ stair m x + (1 - 1 / m) * (y - x) := by
   have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
   unfold stair
-  rw [div_add' _ _ _ hm0.ne']
+  have e : (1 - 1 / (m : ℝ)) * (y - x) = ((m - 1 : ℕ) : ℝ) * (y - x) / m := by
+    rw [Nat.cast_sub hm]; field_simp; push_cast; ring
+  rw [e, ← add_div]
   refine div_le_div_of_nonneg_right ?_ hm0.le
   calc ∑ j ∈ Finset.range (m - 1), max 0 (y - (j : ℝ) / ((m - 1 : ℕ) : ℝ))
       ≤ ∑ j ∈ Finset.range (m - 1), (max 0 (x - (j : ℝ) / ((m - 1 : ℕ) : ℝ)) + (y - x)) :=
         Finset.sum_le_sum fun j _ => max_le (add_nonneg (le_max_left _ _) (by linarith))
           (by linarith [le_max_right 0 (x - (j : ℝ) / ((m - 1 : ℕ) : ℝ))])
-    _ = _ + ((m - 1 : ℕ) : ℝ) * (y - x) := by
-        rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-    _ ≤ _ := by
-        have : ((m - 1 : ℕ) : ℝ) ≤ m := by exact_mod_cast Nat.sub_le m 1
-        nlinarith
+    _ = _ := by rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+
+theorem stair_lip (m : ℕ) {x y : ℝ} (h : x ≤ y) : stair m y ≤ stair m x + (y - x) := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp [stair]; exact h
+  have : (0 : ℝ) ≤ 1 / m * (y - x) := mul_nonneg (by positivity) (by linarith)
+  linarith [stair_slope hm h]
 
 /-- The term `j = 0`: `d/m ≤ P_m(d)`. -/
 theorem div_le_stair {m : ℕ} (hm : 2 ≤ m) {d : ℝ} (_hd : 0 ≤ d) : d / m ≤ stair m d := by

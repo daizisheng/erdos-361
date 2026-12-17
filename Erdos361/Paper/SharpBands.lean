@@ -10,7 +10,9 @@ import Erdos361.Entry.Unified.LowerBound
 * `loss_of_G`: a set of integers `x < dn` with at least `nM - 1` elements, admissible for repeated
   sums, gives `Loss` (reflection);
 * `ray_loss`, `band_loss`: the ray and a staircase with one band;
-* `bandSet`: the integers `x` with `x/n ∈ U_k`, with some endpoints restored;
+* `bandSet`: the integers `x` with `x/n ∈ U_k`, with some right and left endpoints restored;
+* `bandVal_lt_stair`: `S_k(t) < P_k(t)` on `(0,1)`, so that `k ∣ n`; `bandVal_reflect`;
+* `bands_count`, `bands_direct`, `bands_ten`: the direct counts up to `cn`, on both sides of `1/2`;
 * `envelope_loss`: Case 2, and the whole interval staircase.
 -/
 
@@ -116,20 +118,23 @@ theorem band_loss (k : ℕ) {c d : ℝ} {n : ℕ} (hn : 0 < n) (hc : 0 < c) (hd 
 
 /-! ## Several bands, with endpoints -/
 
-/-- Integers with `x/n ∈ U_k`, right endpoints of index in `R`, and the left endpoints of index
-greater than `(k+1)/2`. -/
-def bandSet (k n m : ℕ) (R : Finset ℕ) : Finset ℕ :=
+/-- Integers with `x/n ∈ U_k`, the right endpoints `jn/k` of index `j ∈ R`, and the left endpoints
+`jn/(k+1)` of index `j ∈ L`. -/
+def bandSet (k n m : ℕ) (R L : Finset ℕ) : Finset ℕ :=
   @Finset.filter ℕ (fun x => ∃ j, (k * x < j * n ∧ j * n < (k + 1) * x) ∨
-    (k * x = j * n ∧ j ∈ R) ∨ ((k + 1) * x = j * n ∧ k + 1 < 2 * j)) (Classical.decPred _) (Icc 1 m)
+    (k * x = j * n ∧ j ∈ R) ∨ ((k + 1) * x = j * n ∧ j ∈ L)) (Classical.decPred _) (Icc 1 m)
 
-theorem mem_bandSet {k n m x : ℕ} {R : Finset ℕ} : x ∈ bandSet k n m R ↔ (1 ≤ x ∧ x ≤ m) ∧
+theorem mem_bandSet {k n m x : ℕ} {R L : Finset ℕ} : x ∈ bandSet k n m R L ↔ (1 ≤ x ∧ x ≤ m) ∧
     ∃ j, (k * x < j * n ∧ j * n < (k + 1) * x) ∨ (k * x = j * n ∧ j ∈ R) ∨
-      ((k + 1) * x = j * n ∧ k + 1 < 2 * j) := by
+      ((k + 1) * x = j * n ∧ j ∈ L) := by
   classical
   simp only [bandSet, mem_filter, mem_Icc]
 
-theorem bandSet_fAdm {k n m : ℕ} (hk : 0 < k) (hn : 0 < n) (hm : m < n) {R : Finset ℕ}
-    (hR : ∀ I ⊆ R, ∑ i ∈ I, i ≠ k) : FAdm n m (bandSet k n m R) := by
+/-- If the index sets have no subset of sum `k` and `k+1`, respectively, no subset of `bandSet` has
+sum `n`: at a hit `kx ≤ jn ≤ (k+1)x` sums to an equality on one side. -/
+theorem bandSet_fAdm {k n m : ℕ} (hk : 0 < k) (hn : 0 < n) {R L : Finset ℕ}
+    (hR : ∀ I ⊆ R, ∑ i ∈ I, i ≠ k) (hL : ∀ I ⊆ L, ∑ i ∈ I, i ≠ k + 1) :
+    FAdm n m (bandSet k n m R L) := by
   refine ⟨fun x hx => mem_Icc.mpr (mem_bandSet.mp hx).1, ?_⟩
   rintro ⟨B, hB, hs⟩
   have hpos : ∀ x ∈ B, 1 ≤ x ∧ x ≤ m := fun x hx => (mem_bandSet.mp (hB hx)).1
@@ -139,7 +144,6 @@ theorem bandSet_fAdm {k n m : ℕ} (hk : 0 < k) (hn : 0 < n) (hm : m < n) {R : F
   have e2 : ∑ x ∈ B, (k + 1) * x = (k + 1) * n := by rw [← mul_sum, hs]
   have e3 : ∑ x ∈ B, f x * n = (∑ x ∈ B, f x) * n := (sum_mul _ _ _).symm
   have l1 : ∀ x ∈ B, k * x ≤ f x * n := fun x hx => by
-    have := hpos x hx
     rcases hf x hx with h | h | h
     · exact h.1.le
     · exact h.1.le
@@ -174,7 +178,8 @@ theorem bandSet_fAdm {k n m : ℕ} (hk : 0 < k) (hn : 0 < n) (hm : m < n) {R : F
       exact Nat.eq_of_mul_eq_mul_left hk h1
   · -- all elements are left endpoints
     have heq := (sum_eq_sum_iff_of_le l2).mp (by rw [e2, e3, hT])
-    have hbig : ∀ x ∈ B, k + 1 < 2 * f x := fun x hx => by
+    refine hL (B.image f) (fun i hi => ?_) ?_
+    · obtain ⟨x, hx, rfl⟩ := mem_image.mp hi
       have h0 := heq x hx
       have := hpos x hx
       rcases hf x hx with h | h | h
@@ -182,23 +187,11 @@ theorem bandSet_fAdm {k n m : ℕ} (hk : 0 < k) (hn : 0 < n) (hm : m < n) {R : F
       · have h1 := h.1
         rw [h0, add_mul] at h1; omega
       · exact h.2
-    rcases lt_or_ge 1 B.card with hc | hc
-    · obtain ⟨x, hx, y, hy, hxy⟩ := one_lt_card.mp hc
-      have : f x + f y ≤ ∑ i ∈ B, f i := by
-        rw [← sum_pair hxy]
-        exact sum_le_sum_of_subset (by
-          intro z hz; rcases mem_insert.mp hz with rfl | hz
-          · exact hx
-          · rw [mem_singleton.mp hz]; exact hy)
-      have := hbig x hx
-      have := hbig y hy
-      omega
-    · obtain ⟨x, hx⟩ := card_le_one_iff_subset_singleton.mp hc
-      rcases subset_singleton_iff.mp hx with rfl | rfl
-      · simp at hT
-      · rw [sum_singleton] at hs
-        have := hpos x (mem_singleton_self x)
-        omega
+    · rw [sum_image, hT]
+      intro x hx y hy hxy
+      have h1 := heq x hx
+      rw [hxy, heq y hy] at h1
+      exact (Nat.eq_of_mul_eq_mul_left (by omega) h1).symm
 
 /-- `#{x ∈ A : x ≤ t}`. -/
 def cnt (A : Finset ℕ) (t : ℕ) : ℕ := (A.filter (· ≤ t)).card
@@ -219,198 +212,356 @@ theorem cnt_step {A : Finset ℕ} {t a b : ℕ} (h1 : t ≤ a) (h2 : a ≤ b)
   · have := mem_Ioc.mp hx
     exact mem_filter.mpr ⟨h x this.1 this.2, this.2⟩
 
-/-- Membership from an explicit index. -/
-theorem mem_of_index {k n m x : ℕ} {R : Finset ℕ} (j : ℕ) (h1 : 1 ≤ x) (h2 : x ≤ m)
-    (h : (k * x < j * n ∧ j * n < (k + 1) * x) ∨ (k * x = j * n ∧ j ∈ R) ∨
-      ((k + 1) * x = j * n ∧ k + 1 < 2 * j)) : x ∈ bandSet k n m R :=
-  mem_bandSet.mpr ⟨⟨h1, h2⟩, j, h⟩
+/-- Counting along consecutive ranges `(lo j, hi j]`, `1 ≤ j ≤ q`. -/
+theorem count_ranges {A : Finset ℕ} {lo hi : ℕ → ℕ} : ∀ q : ℕ,
+    (∀ j < q, hi j ≤ lo (j + 1) ∧ lo (j + 1) ≤ hi (j + 1)) →
+    (∀ j < q, ∀ x, lo (j + 1) < x → x ≤ hi (j + 1) → x ∈ A) →
+    ∑ j ∈ range q, ((hi (j + 1) : ℝ) - lo (j + 1)) ≤ cnt A (hi q)
+  | 0, _, _ => by simp
+  | q + 1, h, hA => by
+    have ih := count_ranges q (fun j hj => h j (by omega)) fun j hj => hA j (by omega)
+    obtain ⟨h1, h2⟩ := h q (by omega)
+    have hs := cnt_step (A := A) h1 h2 (hA q (by omega))
+    have hs' : (cnt A (hi q) : ℝ) + ((hi (q + 1) : ℝ) - lo (q + 1)) ≤ cnt A (hi (q + 1)) := by
+      rw [← Nat.cast_sub h2]; exact_mod_cast hs
+    rw [sum_range_succ]
+    linarith
 
-/-- A strict band, or one with its right endpoint of index in `R`. -/
-theorem mem_right {k n m q : ℕ} {R : Finset ℕ} (hnq : n = k * q) (j : ℕ) {x : ℕ}
-    (h1 : j * n / (k + 1) < x) (h2 : x ≤ m) (h3 : x < j * q ∨ (x = j * q ∧ j ∈ R)) (hk : 0 < k) :
-    x ∈ bandSet k n m R := by
-  have h4 := (Nat.div_lt_iff_lt_mul (by omega : 0 < k + 1)).mp h1
-  have e : j * n = k * (j * q) := by rw [hnq]; ring
-  refine mem_of_index j (Nat.zero_lt_of_lt h1) h2 ?_
-  rcases h3 with h3 | ⟨h3, hj⟩
-  · left; exact ⟨by rw [e]; exact Nat.mul_lt_mul_of_pos_left h3 hk, by rwa [mul_comm (k + 1) x]⟩
-  · right; left; exact ⟨by rw [e, h3], hj⟩
+/-- The mass of `U_k` up to a time `t` with `q/(k+1) ≤ t ≤ (q+1)/(k+1)`. -/
+def bandVal (k q : ℕ) (t : ℝ) : ℝ :=
+  (q : ℝ) * (q - 1) / (2 * k * (k + 1)) + (min t ((q : ℝ) / k) - (q : ℝ) / (k + 1))
 
-/-- A band with its left endpoint. -/
-theorem mem_left {k n m q : ℕ} {R : Finset ℕ} (hnq : n = k * q) (j : ℕ) {x : ℕ}
-    (hj2 : k + 1 < 2 * j) (hx : 1 ≤ x)
-    (h1 : (j * n - 1) / (k + 1) < x) (h2 : x ≤ m) (h3 : x < j * q ∨ (x = j * q ∧ j ∈ R))
-    (hk : 0 < k) : x ∈ bandSet k n m R := by
-  have h4 := (Nat.div_lt_iff_lt_mul (by omega : 0 < k + 1)).mp h1
-  by_cases he : (k + 1) * x = j * n
-  · exact mem_of_index j hx h2 (Or.inr (Or.inr ⟨he, hj2⟩))
-  · refine mem_right hnq j ?_ h2 h3 hk
+/-- Reflection: exactly one of `t`, `1 - t` is in `U_k`, for almost every `t`. -/
+theorem bandVal_reflect {k q r : ℕ} (hk : 0 < k) (h : q + r = k) (d : ℝ) :
+    bandVal k r (1 - d) = 1 / 2 - d + bandVal k q d := by
+  have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
+  have hr : (r : ℝ) = k - q := by rw [← h]; push_cast; ring
+  have e : min (1 - d) ((r : ℝ) / k) = 1 - d - (q : ℝ) / k + min d ((q : ℝ) / k) := by
+    rw [hr, sub_div, div_self hk0.ne']
+    rcases le_total d ((q : ℝ) / k) with h | h
+    · rw [min_eq_left h, min_eq_right (by linarith)]; ring
+    · rw [min_eq_right h, min_eq_left (by linarith)]; ring
+  unfold bandVal
+  rw [e, hr]
+  field_simp
+  ring
+
+/-- `P_{k+1}(q/k) = q(q+1)/(2k(k+1))`. -/
+theorem stair_node {k q : ℕ} (hk : 0 < k) (hq : q ≤ k) :
+    stair (k + 1) ((q : ℝ) / k) = (q : ℝ) * (q + 1) / (2 * k * (k + 1)) := by
+  have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
+  have e : ∑ j ∈ range q, ((q : ℝ) / k - (j : ℝ) / k) = (q : ℝ) * (q + 1) / (2 * k) := by
+    have hs : ∀ m : ℕ, ∑ j ∈ range m, ((q : ℝ) / k - (j : ℝ) / k) =
+        (m : ℝ) * (2 * q + 1 - m) / (2 * k) := by
+      intro m
+      induction m with
+      | zero => simp
+      | succ m ih => rw [sum_range_succ, ih]; push_cast; field_simp; ring
+    rw [hs]; congr 1; ring
+  have e' : ∑ j ∈ range k, max 0 ((q : ℝ) / k - (j : ℝ) / k) =
+      ∑ j ∈ range q, ((q : ℝ) / k - (j : ℝ) / k) := by
+    rw [← sum_subset (range_mono hq) fun j _ hj => ?_]
+    · refine sum_congr rfl fun j hj => max_eq_right ?_
+      have : (j : ℝ) ≤ q := by exact_mod_cast (mem_range.mp hj).le
+      rw [← sub_div]; exact div_nonneg (by linarith) hk0.le
+    · have : (q : ℝ) ≤ j := by exact_mod_cast not_lt.mp fun h => hj (mem_range.mpr h)
+      refine max_eq_left ?_
+      rw [← sub_div]; exact div_nonpos_of_nonpos_of_nonneg (by linarith) hk0.le
+  unfold stair
+  rw [Nat.add_sub_cancel, e', e]
+  push_cast; field_simp
+
+/-- `S_k(t) < P_k(t)` on `(0,1)`: strict at the right endpoint `q/k` by interpolation, and elsewhere
+by monotonicity and the slope bound `1 - 1/k`. -/
+theorem bandVal_lt_stair {k q : ℕ} (hk : 2 ≤ k) (hq : 0 < q) (hqk : q ≤ k) {t : ℝ} (ht : t < 1) :
+    bandVal k q t < stair k t := by
+  have hk0 : (0 : ℝ) < k := by exact_mod_cast (by omega : 0 < k)
+  have hnode := stair_node (by omega) hqk
+  have hval : bandVal k q t = stair (k + 1) ((q : ℝ) / k) - ((q : ℝ) / k - min t ((q : ℝ) / k)) := by
+    rw [hnode]; unfold bandVal; field_simp; ring
+  have hlt : q < k → stair (k + 1) ((q : ℝ) / k) < stair k ((q : ℝ) / k) := fun h => by
+    obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
+    have := stair_succ_lt hq (by omega : q ≤ m)
+    push_cast; exact this
+  have hle : stair (k + 1) ((q : ℝ) / k) ≤ stair k ((q : ℝ) / k) :=
+    stair_anti hk (by omega) (by rw [div_le_one hk0]; exact_mod_cast hqk)
+  rw [hval]
+  rcases le_or_gt ((q : ℝ) / k) t with h | h
+  · rw [min_eq_right h]
+    have hqk' : q < k := by
+      have := (div_lt_one hk0).mp (h.trans_lt ht)
+      exact_mod_cast this
+    linarith [hlt hqk', stair_mono k h]
+  · rw [min_eq_left h.le]
+    have h1 := stair_slope (by omega : 1 ≤ k) h.le
+    have h2 : 0 < 1 / (k : ℝ) * ((q : ℝ) / k - t) := mul_pos (by positivity) (by linarith)
+    linarith
+
+/-- The direct count up to `cn`: `q` bands, with the right endpoints of index at most `h < q` and
+the left endpoints of index in `L`.  The integers of band `j` start after `lo j`. -/
+theorem bands_count {k n q h : ℕ} {c : ℝ} {L : Finset ℕ} {lo : ℕ → ℕ} (hn : 0 < n) (hkn : k ∣ n)
+    (hhq : h < q) (hh : h * (h + 1) < 2 * k)
+    (hL : ∀ I ⊆ L, ∑ i ∈ I, i ≠ k + 1)
+    (hlo : ∀ j x, lo j < x → j * n < (k + 1) * x ∨ ((k + 1) * x = j * n ∧ j ∈ L))
+    (hlo' : ∀ j < q, j * n ≤ k * lo (j + 1) ∧ k * lo (j + 1) < (j + 1) * n)
+    (hm : lo q ≤ ⌊c * n⌋₊) (hc : 0 ≤ c) :
+    ∑ j ∈ range q, (((j + 1 : ℕ) : ℝ) * n / k - lo (j + 1)) + (min (c * n) (q * n / k) - q * n / k)
+      - (q - h) ≤ F n ⌊c * n⌋₊ := by
+  obtain ⟨Q, rfl⟩ := hkn
+  have hk : 0 < k := Nat.pos_of_mul_pos_right hn
+  have hQ : 0 < Q := Nat.pos_of_mul_pos_left hn
+  have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
+  have hQ0 : (0 : ℝ) < Q := by exact_mod_cast hQ
+  set n := k * Q with hnQ
+  set m := ⌊c * n⌋₊
+  obtain ⟨p, rfl⟩ : ∃ p, q = p + 1 := ⟨q - 1, by omega⟩
+  have hlo1 : ∀ j < p + 1, j * Q ≤ lo (j + 1) ∧ lo (j + 1) < (j + 1) * Q := fun j hj => by
+    obtain ⟨h1, h2⟩ := hlo' j hj
+    rw [hnQ, Nat.mul_left_comm] at h1 h2
+    exact ⟨Nat.le_of_mul_le_mul_left h1 hk, Nat.lt_of_mul_lt_mul_left h2⟩
+  have hA := le_F (bandSet_fAdm (k := k) (m := m) (R := Icc 1 h) hk hn (fun I hI hs => by
+    have h1 : ∑ i ∈ I, i ≤ ∑ i ∈ Icc 1 h, i := sum_le_sum_of_subset hI
+    rw [hs] at h1
+    have h2 : (∑ i ∈ Icc 1 h, i) * 2 = h * (h + 1) := by
+      have e : ∑ i ∈ Icc 1 h, i = ∑ i ∈ range (h + 1), i := by
+        rw [range_eq_Ico, sum_eq_sum_Ico_succ_bot (by omega)]; simp; rfl
+      rw [e, sum_range_id_mul_two, Nat.add_sub_cancel, mul_comm]
+    omega) hL)
+  set A := bandSet k n m (Icc 1 h) L with hAd
+  -- the upper ends
+  set hi : ℕ → ℕ := fun j => if j ≤ h then j * Q else if j ≤ p then j * Q - 1 else
+    min m ((p + 1) * Q - 1) with hhi
+  have hi_le : ∀ j ≤ p, hi j ≤ j * Q := fun j hj => by
+    simp only [hhi]; split_ifs <;> omega
+  have hi_ge : ∀ j ≤ p, j * Q ≤ hi j + 1 := fun j hj => by
+    simp only [hhi]; split_ifs <;> omega
+  have hi_last : hi (p + 1) = min m ((p + 1) * Q - 1) := by
+    simp only [hhi]; rw [if_neg (by omega), if_neg (by omega)]
+  have hmp : p * Q ≤ m := (hlo1 p (by omega)).1.trans hm
+  have hcnt := (count_ranges (A := A) (lo := lo) (hi := hi) (p + 1) (fun j hj => by
+    obtain ⟨h1, h2⟩ := hlo1 j hj
+    refine ⟨(hi_le j (by omega)).trans h1, ?_⟩
+    rcases eq_or_ne j p with rfl | hne
+    · rw [hi_last]; omega
+    · have := hi_ge (j + 1) (by omega); omega) fun j hj x hx1 hx2 => by
+    obtain ⟨h1, h2⟩ := hlo1 j hj
+    have e : (j + 1) * n = k * ((j + 1) * Q) := by rw [hnQ]; ring
+    have hxm : x ≤ m ∧ (x < (j + 1) * Q ∨ (x = (j + 1) * Q ∧ j + 1 ∈ Icc 1 h)) := by
+      rcases eq_or_ne j p with rfl | hne
+      · rw [hi_last] at hx2; omega
+      · have h3 := hi_le (j + 1) (by omega)
+        have h4 : (j + 1) * Q ≤ p * Q := Nat.mul_le_mul_right Q (by omega)
+        refine ⟨by omega, ?_⟩
+        by_cases hjh : j + 1 ≤ h
+        · rw [mem_Icc]; omega
+        · left
+          have : hi (j + 1) = (j + 1) * Q - 1 := by
+            simp only [hhi]; rw [if_neg hjh, if_pos (by omega)]
+          omega
+    refine mem_bandSet.mpr ⟨⟨by omega, hxm.1⟩, j + 1, ?_⟩
+    rcases hlo (j + 1) x hx1 with h3 | h3
+    · rcases hxm.2 with h4 | h4
+      · left; exact ⟨by rw [e]; exact Nat.mul_lt_mul_of_pos_left h4 hk, h3⟩
+      · right; left; exact ⟨by rw [e, h4.1], h4.2⟩
+    · right; right; exact h3).trans (Nat.cast_le.mpr (cnt_le A _))
+  have hA' : (A.card : ℝ) ≤ F n m := by exact_mod_cast hA
+  -- the loss at the right endpoints
+  have hcn : (c * n : ℝ) < m + 1 := Nat.lt_floor_add_one _
+  have hdiv : ∀ x : ℝ, x * n / k = x * Q := fun x => by rw [hnQ]; push_cast; field_simp
+  simp only [hdiv]
+  have hlast : min (c * n) (((p + 1 : ℕ) : ℝ) * Q) - 1 ≤ hi (p + 1) := by
+    rw [hi_last, Nat.cast_min, Nat.cast_sub (Nat.mul_pos (by omega) hQ)]
+    push_cast
+    refine le_min ?_ ?_
+    · linarith [min_le_left (c * n) (((p : ℝ) + 1) * Q)]
+    · linarith [min_le_right (c * n) (((p : ℝ) + 1) * Q)]
+  have hloss : ∀ r ≤ p, ∑ j ∈ range r, (((j + 1 : ℕ) : ℝ) * Q - hi (j + 1)) ≤ max 0 ((r : ℝ) - h) := by
+    intro r
+    induction r with
+    | zero => intro _; simp
+    | succ r ih =>
+      intro hr
+      rw [sum_range_succ]
+      have h1 := ih (by omega)
+      by_cases hrh : r + 1 ≤ h
+      · have e : hi (r + 1) = (r + 1) * Q := by simp only [hhi]; rw [if_pos hrh]
+        have h2 : max 0 ((r : ℝ) - h) = 0 := max_eq_left (by
+          have : ((r : ℝ)) ≤ h := by exact_mod_cast (by omega : r ≤ h)
+          linarith)
+        rw [h2] at h1
+        rw [e]
+        push_cast at h1 ⊢
+        linarith [le_max_left 0 ((r : ℝ) + 1 - h)]
+      · have h2 : (((r + 1 : ℕ) : ℝ)) * Q ≤ hi (r + 1) + 1 := by exact_mod_cast hi_ge (r + 1) hr
+        have h3 : (h : ℝ) ≤ r := by exact_mod_cast (by omega : h ≤ r)
+        rw [max_eq_right (by linarith)] at h1
+        refine le_max_of_le_right ?_
+        push_cast at *
+        linarith
+  have hl := hloss p le_rfl
+  rw [max_eq_right (by
+    have : (h : ℝ) ≤ p := by exact_mod_cast (by omega : h ≤ p)
+    linarith)] at hl
+  rw [sum_range_succ] at hcnt ⊢
+  have e : ∑ j ∈ range p, (((j + 1 : ℕ) : ℝ) * Q - lo (j + 1)) =
+      ∑ j ∈ range p, ((hi (j + 1) : ℝ) - lo (j + 1)) +
+        ∑ j ∈ range p, (((j + 1 : ℕ) : ℝ) * Q - hi (j + 1)) := by
+    rw [← sum_add_distrib]; exact sum_congr rfl fun _ _ => by ring
+  rw [e]
+  push_cast at *
+  linarith
+
+/-- Upper bounds by the two pieces of `S_k`. -/
+private theorem le_bandVal {k q : ℕ} {t x : ℝ}
+    (h1 : x ≤ (q : ℝ) * (q - 1) / (2 * k * (k + 1)) + (t - (q : ℝ) / (k + 1)))
+    (h2 : x ≤ (q : ℝ) * (q - 1) / (2 * k * (k + 1)) + ((q : ℝ) / k - (q : ℝ) / (k + 1))) :
+    x ≤ bandVal k q t := by
+  unfold bandVal
+  rcases min_choice t ((q : ℝ) / k) with h | h <;> rw [h] <;> assumption
+
+/-- The total length of the bands, up to the cutoff `c`. -/
+private theorem sum_bands {k q : ℕ} (hk : 0 < k) (n : ℕ) (c : ℝ) :
+    ∑ j ∈ range q, (((j + 1 : ℕ) : ℝ) * n / k - ((j + 1 : ℕ) : ℝ) * n / (k + 1)) +
+      (min (c * n) (q * n / k) - q * n / k) = n * bandVal k q c := by
+  have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
+  have h : ∀ q : ℕ, ∑ j ∈ range q, (((j + 1 : ℕ) : ℝ) * n / k - ((j + 1 : ℕ) : ℝ) * n / (k + 1)) =
+      n * ((q : ℝ) * (q + 1) / (2 * k * (k + 1))) := by
+    intro q
+    induction q with
+    | zero => simp
+    | succ q ih => rw [sum_range_succ, ih]; push_cast; field_simp; ring
+  have e : min (c * n) (q * n / k) = n * min c ((q : ℝ) / k) := by
+    rw [mul_min_of_nonneg _ _ (Nat.cast_nonneg n)]; congr 1 <;> ring
+  rw [h, e]
+  unfold bandVal
+  field_simp
+  ring
+
+private theorem nat_div_le (a b : ℕ) : ((a / b : ℕ) : ℝ) ≤ (a : ℝ) / b := Nat.cast_div_le
+
+/-- The lower ends `⌊jn/(k+1)⌋`. -/
+private theorem lo_facts {k n j : ℕ} (hn : 0 < n) (hj : j < k) (hkn : k ∣ n) :
+    j * n ≤ k * ((j + 1) * n / (k + 1)) ∧ k * ((j + 1) * n / (k + 1)) < (j + 1) * n := by
+  obtain ⟨Q, rfl⟩ := hkn
+  have hk : 0 < k := by omega
+  have hQ : 0 < Q := Nat.pos_of_mul_pos_left hn
+  have h1 : j * Q ≤ (j + 1) * (k * Q) / (k + 1) := by
+    rw [Nat.le_div_iff_mul_le (by omega)]
+    have : j * (k + 1) ≤ (j + 1) * k := by nlinarith
+    calc j * Q * (k + 1) = j * (k + 1) * Q := by ring
+      _ ≤ (j + 1) * k * Q := Nat.mul_le_mul_right Q this
+      _ = _ := by ring
+  have h2 : (j + 1) * (k * Q) / (k + 1) < (j + 1) * Q := by
     rw [Nat.div_lt_iff_lt_mul (by omega)]
-    rw [mul_comm (k + 1) x] at he
-    omega
+    have : 0 < (j + 1) * Q := Nat.mul_pos (by omega) hQ
+    nlinarith
+  constructor
+  · calc j * (k * Q) = k * (j * Q) := by ring
+      _ ≤ _ := Nat.mul_le_mul_left k h1
+  · calc _ < k * ((j + 1) * Q) := Nat.mul_lt_mul_of_pos_left h2 hk
+      _ = _ := by ring
 
-/-! ## The seven counts
+private theorem lo_le_floor {k n q : ℕ} {c : ℝ} (hc : (q : ℝ) / (k + 1) ≤ c) :
+    q * n / (k + 1) ≤ ⌊c * n⌋₊ := by
+  refine Nat.le_floor ((nat_div_le _ _).trans ?_)
+  push_cast
+  rw [mul_div_right_comm]
+  exact mul_le_mul_of_nonneg_right hc (Nat.cast_nonneg n)
 
-`n = kq`; the bands are `(jn/(k+1), jq)`.  In each statement `x` is the count. -/
+/-- The open bands with the first `h` right endpoints: the other `q - h` bands lose at most one
+integer each. -/
+theorem bands_direct {k n q h : ℕ} {c : ℝ} (hn : 0 < n) (hkn : k ∣ n) (hhq : h < q) (hqk : q ≤ k)
+    (hh : h * (h + 1) < 2 * k) (hc : (q : ℝ) / (k + 1) ≤ c) :
+    n * bandVal k q c - (q - h) ≤ F n ⌊c * n⌋₊ := by
+  have hk : 0 < k := by omega
+  have H := bands_count (c := c) (L := ∅) (lo := fun j => j * n / (k + 1)) hn hkn hhq hh
+    (fun I hI => by rw [subset_empty.mp hI]; simp)
+    (fun j x hx => Or.inl (by
+      have := (Nat.div_lt_iff_lt_mul (by omega)).mp hx; rwa [mul_comm (k + 1) x]))
+    (fun j hj => lo_facts hn (by omega) hkn) (lo_le_floor hc)
+    (le_trans (by positivity) hc)
+  have h1 : ∑ j ∈ range q, (((j + 1 : ℕ) : ℝ) * n / k - ((j + 1 : ℕ) : ℝ) * n / (k + 1)) ≤
+      ∑ j ∈ range q, (((j + 1 : ℕ) : ℝ) * n / k - (((j + 1) * n / (k + 1) : ℕ) : ℝ)) :=
+    sum_le_sum fun j _ => by
+      have := nat_div_le ((j + 1) * n) (k + 1)
+      push_cast at this ⊢
+      linarith
+  rw [← sum_bands hk]
+  linarith
 
-private theorem sums {k : ℕ} {R : Finset ℕ} (h : ∀ I ∈ R.powerset, ∑ i ∈ I, i ≠ k) :
-    ∀ I ⊆ R, ∑ i ∈ I, i ≠ k := fun I hI => h I (mem_powerset.mpr hI)
+/-- The remaining case `k = 10`, seven bands.  If `11 ∣ n`, the left endpoints of index `1, 2` are
+restored as well; otherwise the fractional parts of `jn/11`, `1 ≤ j ≤ 7`, are distinct and nonzero,
+and save at least `28/11`. -/
+theorem bands_ten {n : ℕ} {c : ℝ} (hn : 0 < n) (hkn : 10 ∣ n) (hc : 7 / 11 ≤ c) :
+    n * bandVal 10 7 c - 2 ≤ F n ⌊c * n⌋₊ := by
+  have hfl := lo_le_floor (k := 10) (n := n) (q := 7) (c := c) (by norm_num; linarith)
+  have hS := sum_bands (k := 10) (q := 7) (by norm_num) n c
+  by_cases h11 : 11 ∣ n
+  · have hj : ∀ j : ℕ, (j * n / 11 : ℕ) = j * (n / 11) := fun j => Nat.mul_div_assoc j h11
+    have H := bands_count (k := 10) (q := 7) (h := 3) (c := c) (L := {1, 2})
+      (lo := fun j => if j = 1 ∨ j = 2 then j * (n / 11) - 1 else j * (n / 11)) hn hkn
+      (by norm_num) (by norm_num) (fun I hI => by
+        have : ∀ I ∈ ({1, 2} : Finset ℕ).powerset, ∑ i ∈ I, i ≠ 10 + 1 := by decide
+        exact this I (mem_powerset.mpr hI))
+      (fun j x hx => by
+        split_ifs at hx with h
+        · rcases h with rfl | rfl <;> simp <;> omega
+        · left
+          have : j * n = 11 * (j * (n / 11)) := by
+            conv_lhs => rw [← Nat.mul_div_cancel' h11]
+            ring
+          omega)
+      (fun j hj => by interval_cases j <;> norm_num <;> omega)
+      (by have := hj 7; norm_num at hfl ⊢; omega) (by linarith)
+    refine le_trans ?_ H
+    rw [← hS]
+    have hr : (((n / 11 : ℕ)) : ℝ) = n / 11 := by rw [Nat.cast_div h11 (by norm_num)]; norm_num
+    have h1 : 1 ≤ n / 11 := Nat.div_pos (Nat.le_of_dvd hn h11) (by norm_num)
+    simp only [sum_range_succ, sum_range_zero]
+    norm_num
+    rw [Nat.cast_sub h1, Nat.cast_sub (by omega), Nat.cast_mul, hr]
+    norm_num
+    linarith
+  · have H := bands_count (k := 10) (q := 7) (h := 3) (c := c) (L := ∅)
+      (lo := fun j => j * n / (10 + 1)) hn hkn (by norm_num) (by norm_num)
+      (fun I hI => by rw [subset_empty.mp hI]; simp)
+      (fun j x hx => Or.inl (by
+        have := (Nat.div_lt_iff_lt_mul (by omega)).mp hx; rwa [mul_comm (10 + 1) x]))
+      (fun j hj => lo_facts hn (by omega) hkn) hfl (by linarith)
+    refine le_trans ?_ H
+    rw [← hS]
+    have hmod : ∀ r < 11, r ≠ 0 → 28 ≤ ∑ j ∈ range 7, (j + 1) * r % 11 := by decide
+    have hr := hmod (n % 11) (Nat.mod_lt _ (by norm_num)) (fun h => h11 (Nat.dvd_of_mod_eq_zero h))
+    have hsum : 11 * ∑ j ∈ range 7, (j + 1) * n / (10 + 1) + 28 ≤ ∑ j ∈ range 7, (j + 1) * n := by
+      calc _ ≤ 11 * ∑ j ∈ range 7, (j + 1) * n / (10 + 1) +
+            ∑ j ∈ range 7, (j + 1) * (n % 11) % 11 := by omega
+        _ = _ := by
+          rw [mul_sum, ← sum_add_distrib]
+          refine sum_congr rfl fun j _ => ?_
+          rw [Nat.mul_mod_mod]; exact Nat.div_add_mod _ 11
+    have hsum' : 11 * ∑ j ∈ range 7, (((j + 1) * n / (10 + 1) : ℕ) : ℝ) + 28 ≤
+        ∑ j ∈ range 7, ((j + 1 : ℕ) : ℝ) * n := by exact_mod_cast hsum
+    simp only [sum_sub_distrib, ← sum_div] at *
+    norm_num at *
+    linarith
 
-/-- `k = 5`, cutoff in the second band or just above it. -/
-theorem count5_low {q n m : ℕ} (hq : 0 < q) (hn : n = 5 * q) (h1 : n ≤ 3 * m + 2) (h2 : m < n) :
-    q + min m (2 * q) ≤ F n m + n / 6 + 2 * n / 6 := by
-  have hA := le_F (bandSet_fAdm (k := 5) (m := m) (R := {1, 2}) (by norm_num) (by omega) h2
-    (sums (by decide)))
-  set A := bandSet 5 n m {1, 2} with hAd
-  have s1 : cnt A 0 + (1 * q - 1 * n / (5 + 1)) ≤ cnt A (1 * q) := cnt_step (by omega) (by omega)
-    fun x a b => mem_right hn 1 a (by omega) (by simp; omega) (by norm_num)
-  have s2 : cnt A (1 * q) + (min m (2 * q) - 2 * n / (5 + 1)) ≤ cnt A (min m (2 * q)) :=
-    cnt_step (by omega) (by omega)
-      fun x a b => mem_right hn 2 a (by omega) (by simp; omega) (by norm_num)
-  have := cnt_le A (min m (2 * q))
-  omega
-
-theorem count5_high {q n m : ℕ} (hq : 0 < q) (hn : n = 5 * q) (h1 : n ≤ 2 * m + 1) (h2 : m < n) :
-    3 * q + min m (3 * q - 1) ≤ F n m + n / 6 + 2 * n / 6 + n / 2 := by
-  have hA := le_F (bandSet_fAdm (k := 5) (m := m) (R := {1, 2}) (by norm_num) (by omega) h2
-    (sums (by decide)))
-  set A := bandSet 5 n m {1, 2} with hAd
-  have s1 : cnt A 0 + (1 * q - 1 * n / (5 + 1)) ≤ cnt A (1 * q) := cnt_step (by omega) (by omega)
-    fun x a b => mem_right hn 1 a (by omega) (by simp; omega) (by norm_num)
-  have s2 : cnt A (1 * q) + (2 * q - 2 * n / (5 + 1)) ≤ cnt A (2 * q) :=
-    cnt_step (by omega) (by omega)
-      fun x a b => mem_right hn 2 a (by omega) (by simp; omega) (by norm_num)
-  have s3 : cnt A (2 * q) + (min m (3 * q - 1) - 3 * n / (5 + 1)) ≤ cnt A (min m (3 * q - 1)) :=
-    cnt_step (by omega) (by omega)
-      fun x a b => mem_right hn 3 a (by omega) (by simp; omega) (by norm_num)
-  have := cnt_le A (min m (3 * q - 1))
-  have : 3 * n / (5 + 1) = n / 2 := by omega
-  omega
-
-/-- `k = 7`, cutoff at the second band. -/
-theorem count7_two {q n m : ℕ} (_hq : 0 < q) (hn : n = 7 * q) (h1 : n ≤ 4 * m + 3) (h2 : m < n) :
-    q + min m (2 * q) ≤ F n m + n / 8 + 2 * n / 8 := by
-  have hA := le_F (bandSet_fAdm (k := 7) (m := m) (R := {1, 2, 3}) (by norm_num) (by omega) h2
-    (sums (by decide)))
-  set A := bandSet 7 n m {1, 2, 3} with hAd
-  have s1 : cnt A 0 + (1 * q - 1 * n / (7 + 1)) ≤ cnt A (1 * q) := cnt_step (by omega) (by omega)
-    fun x a b => mem_right hn 1 a (by omega) (by simp; omega) (by norm_num)
-  have s2 : cnt A (1 * q) + (min m (2 * q) - 2 * n / (7 + 1)) ≤ cnt A (min m (2 * q)) :=
-    cnt_step (by omega) (by omega)
-      fun x a b => mem_right hn 2 a (by omega) (by simp; omega) (by norm_num)
-  have := cnt_le A (min m (2 * q))
-  omega
-
-/-- `k = 7`, cutoff at the third band. -/
-theorem count7_three {q n m : ℕ} (hq : 0 < q) (hn : n = 7 * q) (h1 : 3 * n ≤ 8 * m + 7)
-    (h2 : m < n) : 3 * q + min m (3 * q) ≤ F n m + n / 8 + 2 * n / 8 + 3 * n / 8 := by
-  have hA := le_F (bandSet_fAdm (k := 7) (m := m) (R := {1, 2, 3}) (by norm_num) (by omega) h2
-    (sums (by decide)))
-  set A := bandSet 7 n m {1, 2, 3} with hAd
-  have s1 : cnt A 0 + (1 * q - 1 * n / (7 + 1)) ≤ cnt A (1 * q) := cnt_step (by omega) (by omega)
-    fun x a b => mem_right hn 1 a (by omega) (by simp; omega) (by norm_num)
-  have s2 : cnt A (1 * q) + (2 * q - 2 * n / (7 + 1)) ≤ cnt A (2 * q) :=
-    cnt_step (by omega) (by omega)
-      fun x a b => mem_right hn 2 a (by omega) (by simp; omega) (by norm_num)
-  have s3 : cnt A (2 * q) + (min m (3 * q) - 3 * n / (7 + 1)) ≤ cnt A (min m (3 * q)) :=
-    cnt_step (by omega) (by omega)
-      fun x a b => mem_right hn 3 a (by omega) (by simp; omega) (by norm_num)
-  have := cnt_le A (min m (3 * q))
-  omega
-
-theorem count7_four {q n m : ℕ} (hq : 0 < q) (hn : n = 7 * q) (h1 : n ≤ 2 * m + 1) (h2 : m < n) :
-    6 * q + min m (4 * q - 1) ≤ F n m + n / 8 + 2 * n / 8 + 3 * n / 8 + n / 2 := by
-  have hA := le_F (bandSet_fAdm (k := 7) (m := m) (R := {1, 2, 3}) (by norm_num) (by omega) h2
-    (sums (by decide)))
-  set A := bandSet 7 n m {1, 2, 3} with hAd
-  have s1 : cnt A 0 + (1 * q - 1 * n / (7 + 1)) ≤ cnt A (1 * q) := cnt_step (by omega) (by omega)
-    fun x a b => mem_right hn 1 a (by omega) (by simp; omega) (by norm_num)
-  have s2 : cnt A (1 * q) + (2 * q - 2 * n / (7 + 1)) ≤ cnt A (2 * q) :=
-    cnt_step (by omega) (by omega)
-      fun x a b => mem_right hn 2 a (by omega) (by simp; omega) (by norm_num)
-  have s3 : cnt A (2 * q) + (3 * q - 3 * n / (7 + 1)) ≤ cnt A (3 * q) :=
-    cnt_step (by omega) (by omega)
-      fun x a b => mem_right hn 3 a (by omega) (by simp; omega) (by norm_num)
-  have s4 : cnt A (3 * q) + (min m (4 * q - 1) - 4 * n / (7 + 1)) ≤ cnt A (min m (4 * q - 1)) :=
-    cnt_step (by omega) (by omega)
-      fun x a b => mem_right hn 4 a (by omega) (by simp; omega) (by norm_num)
-  have := cnt_le A (min m (4 * q - 1))
-  have : 4 * n / (7 + 1) = n / 2 := by omega
-  omega
-
-theorem count7_five {q n m : ℕ} (hq : 0 < q) (hn : n = 7 * q) (h1 : 5 * n ≤ 8 * m + 8)
-    (h2 : m < n) : 10 * q + min m (5 * q - 1) ≤ F n m + n / 8 + 2 * n / 8 + n + n / 2 := by
-  have hA := le_F (bandSet_fAdm (k := 7) (m := m) (R := {1, 2, 3}) (by norm_num) (by omega) h2
-    (sums (by decide)))
-  set A := bandSet 7 n m {1, 2, 3} with hAd
-  have s1 : cnt A 0 + (1 * q - 1 * n / (7 + 1)) ≤ cnt A (1 * q) := cnt_step (by omega) (by omega)
-    fun x a b => mem_right hn 1 a (by omega) (by simp; omega) (by norm_num)
-  have s2 : cnt A (1 * q) + (2 * q - 2 * n / (7 + 1)) ≤ cnt A (2 * q) :=
-    cnt_step (by omega) (by omega)
-      fun x a b => mem_right hn 2 a (by omega) (by simp; omega) (by norm_num)
-  have s3 : cnt A (2 * q) + (3 * q - 3 * n / (7 + 1)) ≤ cnt A (3 * q) :=
-    cnt_step (by omega) (by omega)
-      fun x a b => mem_right hn 3 a (by omega) (by simp; omega) (by norm_num)
-  have s4 : cnt A (3 * q) + (4 * q - 1 - 4 * n / (7 + 1)) ≤ cnt A (4 * q - 1) :=
-    cnt_step (by omega) (by omega)
-      fun x a b => mem_right hn 4 a (by omega) (by simp; omega) (by norm_num)
-  have s5 : cnt A (4 * q - 1) + (min m (5 * q - 1) - (5 * n - 1) / (7 + 1)) ≤
-      cnt A (min m (5 * q - 1)) :=
-    cnt_step (by omega) (by omega)
-      fun x a b => mem_left hn 5 (by norm_num) (by omega) a (by omega) (by simp; omega) (by norm_num)
-  have := cnt_le A (min m (5 * q - 1))
-  have : 4 * n / (7 + 1) = n / 2 := by omega
-  have : 3 * n / (7 + 1) + (5 * n - 1) / (7 + 1) + 1 ≤ n := by omega
-  omega
-
-/-- `k = 10`, cutoff at the third band. -/
-theorem count10_three {q n m : ℕ} (hq : 0 < q) (hn : n = 10 * q) (h1 : 3 * n ≤ 11 * m + 10)
-    (h2 : m < n) : 3 * q + min m (3 * q) ≤ F n m + n / 11 + 2 * n / 11 + 3 * n / 11 := by
-  have hA := le_F (bandSet_fAdm (k := 10) (m := m) (R := {1, 2, 3}) (by norm_num) (by omega) h2
-    (sums (by decide)))
-  set A := bandSet 10 n m {1, 2, 3} with hAd
-  have s1 : cnt A 0 + (1 * q - 1 * n / (10 + 1)) ≤ cnt A (1 * q) := cnt_step (by omega) (by omega)
-    fun x a b => mem_right hn 1 a (by omega) (by simp; omega) (by norm_num)
-  have s2 : cnt A (1 * q) + (2 * q - 2 * n / (10 + 1)) ≤ cnt A (2 * q) :=
-    cnt_step (by omega) (by omega)
-      fun x a b => mem_right hn 2 a (by omega) (by simp; omega) (by norm_num)
-  have s3 : cnt A (2 * q) + (min m (3 * q) - 3 * n / (10 + 1)) ≤ cnt A (min m (3 * q)) :=
-    cnt_step (by omega) (by omega)
-      fun x a b => mem_right hn 3 a (by omega) (by simp; omega) (by norm_num)
-  have := cnt_le A (min m (3 * q))
-  omega
-
-theorem count10_seven {q n m : ℕ} (hq : 0 < q) (hn : n = 10 * q) (h1 : 7 * n ≤ 11 * m + 11)
-    (h2 : m < n) :
-    21 * q + min m (7 * q - 1) ≤ F n m + n / 11 + 2 * n / 11 + 3 * n / 11 + 2 * n := by
-  have hA := le_F (bandSet_fAdm (k := 10) (m := m) (R := {1, 2, 5, 6}) (by norm_num) (by omega) h2
-    (sums (by decide)))
-  set A := bandSet 10 n m {1, 2, 5, 6} with hAd
-  have s1 : cnt A 0 + (1 * q - 1 * n / (10 + 1)) ≤ cnt A (1 * q) := cnt_step (by omega) (by omega)
-    fun x a b => mem_right hn 1 a (by omega) (by simp; omega) (by norm_num)
-  have s2 : cnt A (1 * q) + (2 * q - 2 * n / (10 + 1)) ≤ cnt A (2 * q) :=
-    cnt_step (by omega) (by omega)
-      fun x a b => mem_right hn 2 a (by omega) (by simp; omega) (by norm_num)
-  have s3 : cnt A (2 * q) + (3 * q - 1 - 3 * n / (10 + 1)) ≤ cnt A (3 * q - 1) :=
-    cnt_step (by omega) (by omega)
-      fun x a b => mem_right hn 3 a (by omega) (by simp; omega) (by norm_num)
-  have s4 : cnt A (3 * q - 1) + (4 * q - 1 - 4 * n / (10 + 1)) ≤ cnt A (4 * q - 1) :=
-    cnt_step (by omega) (by omega)
-      fun x a b => mem_right hn 4 a (by omega) (by simp; omega) (by norm_num)
-  have s5 : cnt A (4 * q - 1) + (5 * q - 5 * n / (10 + 1)) ≤ cnt A (5 * q) :=
-    cnt_step (by omega) (by omega)
-      fun x a b => mem_right hn 5 a (by omega) (by simp; omega) (by norm_num)
-  have s6 : cnt A (5 * q) + (6 * q - (6 * n - 1) / (10 + 1)) ≤ cnt A (6 * q) :=
-    cnt_step (by omega) (by omega)
-      fun x a b => mem_left hn 6 (by norm_num) (by omega) a (by omega) (by simp; omega) (by norm_num)
-  have s7 : cnt A (6 * q) + (min m (7 * q - 1) - (7 * n - 1) / (10 + 1)) ≤
-      cnt A (min m (7 * q - 1)) :=
-    cnt_step (by omega) (by omega)
-      fun x a b => mem_left hn 7 (by norm_num) (by omega) a (by omega) (by simp; omega) (by norm_num)
-  have := cnt_le A (min m (7 * q - 1))
-  have : 4 * n / (10 + 1) + (7 * n - 1) / (10 + 1) + 1 ≤ n := by omega
-  have : 5 * n / (10 + 1) + (6 * n - 1) / (10 + 1) + 1 ≤ n := by omega
-  omega
+/-- A staircase with several bands.  `q` is the number of bands below `d`. -/
+theorem bands_loss {k q r n : ℕ} {c d : ℝ} (hn : 0 < n) (hkn : k ∣ n) (hqr : q + r = k)
+    (hq : 0 < q) (hq' : (q - 1) * q < 2 * k) (h1 : (q : ℝ) / (k + 1) ≤ d)
+    (hr : c = 1 - d → n * bandVal k r c - 2 ≤ F n ⌊c * n⌋₊) : Loss c d n (bandVal k q d) := by
+  constructor
+  · rintro rfl
+    have := bands_direct (h := q - 1) hn hkn (by omega) (by omega)
+      (by rwa [Nat.sub_add_cancel hq]) h1
+    rw [Nat.cast_sub hq] at this
+    push_cast at this
+    linarith
+  · intro e
+    have := hr e
+    rw [e, bandVal_reflect (by omega) hqr] at this
+    rw [e]
+    refine le_trans (le_of_eq ?_) this
+    ring
 
 /-! ## The whole interval staircase -/
 
@@ -418,214 +569,18 @@ private theorem env_le {D B d : ℝ} (hD : envelope D ≤ B) (h0 : 0 ≤ D) :
     (d ≤ D → envelope d ≤ B) ∧ (D ≤ d → envelope d ≤ d - (D - B)) :=
   ⟨fun h => (envelope_mono h).trans hD, fun h => by linarith [Num.envelope_lip h0 h]⟩
 
-/-- The first `i` terms of `P_p(d)`. -/
-private theorem stair_ge {p i : ℕ} (hi : i ≤ p - 1) (d : ℝ) :
-    (∑ j ∈ range i, (d - (j : ℝ) / ((p - 1 : ℕ) : ℝ))) / p ≤ stair p d := by
-  unfold stair
-  refine div_le_div_of_nonneg_right ?_ (Nat.cast_nonneg p)
-  exact (sum_le_sum fun _ _ => le_max_right _ _).trans
-    (sum_le_sum_of_subset_of_nonneg (range_mono hi) fun _ _ _ => le_max_left _ _)
-
-private theorem nat_div_le (a b : ℕ) : ((a / b : ℕ) : ℝ) ≤ (a : ℝ) / b := Nat.cast_div_le
-
-/-- What the counts need about `m = ⌊cn⌋`. -/
-private theorem floor_facts {c : ℝ} {n : ℕ} (hn : 0 < n) (hc : 0 < c) (hc1 : c < 1) :
-    ⌊c * n⌋₊ < n ∧ (⌊c * n⌋₊ : ℝ) ≤ c * n ∧ c * n < ⌊c * n⌋₊ + 1 := by
-  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
-  have h1 : (⌊c * n⌋₊ : ℝ) ≤ c * n := Nat.floor_le (by positivity)
-  exact ⟨by exact_mod_cast h1.trans_lt (by nlinarith : c * n < n), h1, Nat.lt_floor_add_one _⟩
-
-private theorem loss_five {c d : ℝ} {n : ℕ} (hn : 0 < n) (h5 : 5 ∣ n) (h1 : 23 / 60 ≤ d)
-    (h2 : d ≤ 59 / 140) (e1 : envelope d ≤ 1 / 10) (e2 : envelope d ≤ d - 3 / 10) :
-    Loss c d n (envelope d) := by
-  obtain ⟨q, hq⟩ := h5
-  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
-  have hqR : (n : ℝ) = 5 * q := by exact_mod_cast hq
-  have a1 := mul_le_mul_of_nonneg_left e1 hnR.le
-  have a2 := mul_le_mul_of_nonneg_left e2 hnR.le
-  have f1 := nat_div_le n 6
-  have f2 := nat_div_le (2 * n) 6
-  have f3 := nat_div_le n 2
-  push_cast at f1 f2 f3
-  constructor
-  · rintro rfl
-    obtain ⟨g1, g2, g3⟩ := floor_facts hn (by linarith) (by linarith : c < 1)
-    set m := ⌊c * n⌋₊
-    have b1 : (n : ℝ) < 3 * m + 3 := by nlinarith
-    have b1' : n < 3 * m + 3 := by exact_mod_cast b1
-    have H := count5_low (by omega) hq (by omega) g1
-    rcases le_total m (2 * q) with h | h
-    · rw [min_eq_left h] at H
-      have H' : (q : ℝ) + m ≤ F n m + (n / 6 : ℕ) + (2 * n / 6 : ℕ) := by exact_mod_cast H
-      linarith
-    · rw [min_eq_right h] at H
-      have H' : (q : ℝ) + 2 * q ≤ F n m + (n / 6 : ℕ) + (2 * n / 6 : ℕ) := by exact_mod_cast H
-      linarith
-  · rintro rfl
-    obtain ⟨g1, g2, g3⟩ := floor_facts hn (by linarith) (by linarith : 1 - d < 1)
-    set m := ⌊(1 - d) * n⌋₊
-    have b1 : (n : ℝ) < 2 * m + 2 := by nlinarith
-    have b1' : n < 2 * m + 2 := by exact_mod_cast b1
-    have H := count5_high (by omega) hq (by omega) g1
-    rcases le_or_gt m (3 * q - 1) with h | h
-    · rw [min_eq_left h] at H
-      have H' : 3 * (q : ℝ) + m ≤ F n m + (n / 6 : ℕ) + (2 * n / 6 : ℕ) + (n / 2 : ℕ) := by
-        exact_mod_cast H
-      linarith
-    · rw [min_eq_right h.le] at H
-      have H' : 3 * (q : ℝ) + 3 * q ≤ F n m + (n / 6 : ℕ) + (2 * n / 6 : ℕ) + (n / 2 : ℕ) + 1 := by
-        exact_mod_cast (by omega :
-          3 * q + 3 * q ≤ F n m + n / 6 + 2 * n / 6 + n / 2 + 1)
-      linarith
-
-private theorem loss_seven {c d : ℝ} {n : ℕ} (hn : 0 < n) (h7 : 7 ∣ n) (h1 : 59 / 140 ≤ d)
-    (h2 : d ≤ 37 / 84) (e1 : envelope d ≤ 3 / 28) (e2 : envelope d ≤ d - 9 / 28) :
-    Loss c d n (envelope d) := by
-  obtain ⟨q, hq⟩ := h7
-  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
-  have hqR : (n : ℝ) = 7 * q := by exact_mod_cast hq
-  have a1 := mul_le_mul_of_nonneg_left e1 hnR.le
-  have a2 := mul_le_mul_of_nonneg_left e2 hnR.le
-  have f1 := nat_div_le n 8
-  have f2 := nat_div_le (2 * n) 8
-  have f3 := nat_div_le (3 * n) 8
-  have f4 := nat_div_le n 2
-  push_cast at f1 f2 f3 f4
-  constructor
-  · rintro rfl
-    obtain ⟨g1, g2, g3⟩ := floor_facts hn (by linarith) (by linarith : c < 1)
-    set m := ⌊c * n⌋₊
-    have b1 : 3 * (n : ℝ) < 8 * m + 8 := by nlinarith
-    have b1' : 3 * n < 8 * m + 8 := by exact_mod_cast b1
-    have H := count7_three (by omega) hq (by omega) g1
-    rcases le_total m (3 * q) with h | h
-    · rw [min_eq_left h] at H
-      have H' : 3 * (q : ℝ) + m ≤ F n m + (n / 8 : ℕ) + (2 * n / 8 : ℕ) + (3 * n / 8 : ℕ) := by
-        exact_mod_cast H
-      linarith
-    · rw [min_eq_right h] at H
-      have H' : 3 * (q : ℝ) + 3 * q ≤
-          F n m + (n / 8 : ℕ) + (2 * n / 8 : ℕ) + (3 * n / 8 : ℕ) := by exact_mod_cast H
-      linarith
-  · rintro rfl
-    obtain ⟨g1, g2, g3⟩ := floor_facts hn (by linarith) (by linarith : 1 - d < 1)
-    set m := ⌊(1 - d) * n⌋₊
-    have b1 : (n : ℝ) < 2 * m + 2 := by nlinarith
-    have b1' : n < 2 * m + 2 := by exact_mod_cast b1
-    have H := count7_four (by omega) hq (by omega) g1
-    rcases le_or_gt m (4 * q - 1) with h | h
-    · rw [min_eq_left h] at H
-      have H' : 6 * (q : ℝ) + m ≤
-          F n m + (n / 8 : ℕ) + (2 * n / 8 : ℕ) + (3 * n / 8 : ℕ) + (n / 2 : ℕ) := by
-        exact_mod_cast H
-      linarith
-    · rw [min_eq_right h.le] at H
-      have H' : 6 * (q : ℝ) + 4 * q ≤
-          F n m + (n / 8 : ℕ) + (2 * n / 8 : ℕ) + (3 * n / 8 : ℕ) + (n / 2 : ℕ) + 1 := by
-        exact_mod_cast (by omega :
-          6 * q + 4 * q ≤ F n m + n / 8 + 2 * n / 8 + 3 * n / 8 + n / 2 + 1)
-      linarith
-
-private theorem loss_seven' {c d : ℝ} {n : ℕ} (hn : 0 < n) (h7 : 7 ∣ n) (h1 : 79 / 280 ≤ d)
-    (h2 : d ≤ 921 / 3080) (e1 : envelope d ≤ 3 / 56) (e2 : envelope d ≤ d - 13 / 56) :
-    Loss c d n (envelope d) := by
-  obtain ⟨q, hq⟩ := h7
-  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
-  have hqR : (n : ℝ) = 7 * q := by exact_mod_cast hq
-  have a1 := mul_le_mul_of_nonneg_left e1 hnR.le
-  have a2 := mul_le_mul_of_nonneg_left e2 hnR.le
-  have f1 := nat_div_le n 8
-  have f2 := nat_div_le (2 * n) 8
-  have f4 := nat_div_le n 2
-  push_cast at f1 f2 f4
-  constructor
-  · rintro rfl
-    obtain ⟨g1, g2, g3⟩ := floor_facts hn (by linarith) (by linarith : c < 1)
-    set m := ⌊c * n⌋₊
-    have b1 : (n : ℝ) < 4 * m + 4 := by nlinarith
-    have b1' : n < 4 * m + 4 := by exact_mod_cast b1
-    have H := count7_two (by omega) hq (by omega) g1
-    rcases le_total m (2 * q) with h | h
-    · rw [min_eq_left h] at H
-      have H' : (q : ℝ) + m ≤ F n m + (n / 8 : ℕ) + (2 * n / 8 : ℕ) := by exact_mod_cast H
-      linarith
-    · rw [min_eq_right h] at H
-      have H' : (q : ℝ) + 2 * q ≤ F n m + (n / 8 : ℕ) + (2 * n / 8 : ℕ) := by exact_mod_cast H
-      linarith
-  · rintro rfl
-    obtain ⟨g1, g2, g3⟩ := floor_facts hn (by linarith) (by linarith : 1 - d < 1)
-    set m := ⌊(1 - d) * n⌋₊
-    have b1 : 5 * (n : ℝ) < 8 * m + 8 := by nlinarith
-    have b1' : 5 * n < 8 * m + 8 := by exact_mod_cast b1
-    have H := count7_five (by omega) hq (by omega) g1
-    rcases le_or_gt m (5 * q - 1) with h | h
-    · rw [min_eq_left h] at H
-      have H' : 10 * (q : ℝ) + m ≤
-          F n m + (n / 8 : ℕ) + (2 * n / 8 : ℕ) + n + (n / 2 : ℕ) := by exact_mod_cast H
-      linarith
-    · rw [min_eq_right h.le] at H
-      have H' : 10 * (q : ℝ) + 5 * q ≤
-          F n m + (n / 8 : ℕ) + (2 * n / 8 : ℕ) + n + (n / 2 : ℕ) + 1 := by
-        exact_mod_cast (by omega :
-          10 * q + 5 * q ≤ F n m + n / 8 + 2 * n / 8 + n + n / 2 + 1)
-      linarith
-
-private theorem loss_ten {c d : ℝ} {n : ℕ} (hn : 0 < n) (h10 : 10 ∣ n) (h1 : 921 / 3080 ≤ d)
-    (h2 : d ≤ 67 / 220) (e1 : envelope d ≤ 3 / 55) (e2 : envelope d ≤ d - 27 / 110) :
-    Loss c d n (envelope d) := by
-  obtain ⟨q, hq⟩ := h10
-  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
-  have hqR : (n : ℝ) = 10 * q := by exact_mod_cast hq
-  have a1 := mul_le_mul_of_nonneg_left e1 hnR.le
-  have a2 := mul_le_mul_of_nonneg_left e2 hnR.le
-  have f1 := nat_div_le n 11
-  have f2 := nat_div_le (2 * n) 11
-  have f3 := nat_div_le (3 * n) 11
-  push_cast at f1 f2 f3
-  constructor
-  · rintro rfl
-    obtain ⟨g1, g2, g3⟩ := floor_facts hn (by linarith) (by linarith : c < 1)
-    set m := ⌊c * n⌋₊
-    have b1 : 3 * (n : ℝ) < 11 * m + 11 := by nlinarith
-    have b1' : 3 * n < 11 * m + 11 := by exact_mod_cast b1
-    have H := count10_three (by omega) hq (by omega) g1
-    rcases le_total m (3 * q) with h | h
-    · rw [min_eq_left h] at H
-      have H' : 3 * (q : ℝ) + m ≤
-          F n m + (n / 11 : ℕ) + (2 * n / 11 : ℕ) + (3 * n / 11 : ℕ) := by exact_mod_cast H
-      linarith
-    · rw [min_eq_right h] at H
-      have H' : 3 * (q : ℝ) + 3 * q ≤
-          F n m + (n / 11 : ℕ) + (2 * n / 11 : ℕ) + (3 * n / 11 : ℕ) := by exact_mod_cast H
-      linarith
-  · rintro rfl
-    obtain ⟨g1, g2, g3⟩ := floor_facts hn (by linarith) (by linarith : 1 - d < 1)
-    set m := ⌊(1 - d) * n⌋₊
-    have b1 : 7 * (n : ℝ) < 11 * m + 11 := by nlinarith
-    have b1' : 7 * n < 11 * m + 11 := by exact_mod_cast b1
-    have H := count10_seven (by omega) hq (by omega) g1
-    rcases le_or_gt m (7 * q - 1) with h | h
-    · rw [min_eq_left h] at H
-      have H' : 21 * (q : ℝ) + m ≤
-          F n m + (n / 11 : ℕ) + (2 * n / 11 : ℕ) + (3 * n / 11 : ℕ) + 2 * n := by
-        exact_mod_cast H
-      linarith
-    · rw [min_eq_right h.le] at H
-      have H' : 21 * (q : ℝ) + 7 * q ≤
-          F n m + (n / 11 : ℕ) + (2 * n / 11 : ℕ) + (3 * n / 11 : ℕ) + 2 * n + 1 := by
-        exact_mod_cast (by omega :
-          21 * q + 7 * q ≤ F n m + n / 11 + 2 * n / 11 + 3 * n / 11 + 2 * n + 1)
-      linarith
-
 /-- The interval staircase, when no prime staircase is larger. -/
 theorem envelope_loss {c d : ℝ} {n : ℕ} (hn : 0 < n) (hc : 0 < c) (hd : 0 < d) (hd2 : d ≤ 1 / 2)
     (hP : ∀ p : ℕ, p.Prime → ¬ p ∣ n → stair p d ≤ envelope d) : Loss c d n (envelope d) := by
   have C := Window.corners_envelope
-  have hdvd : ∀ p i : ℕ, p.Prime → i ≤ p - 1 →
-      envelope d < (∑ j ∈ range i, (d - (j : ℝ) / ((p - 1 : ℕ) : ℝ))) / p → p ∣ n := by
-    intro p i hp hi h
+  -- a prime `p ≤ k` not dividing `n` would give `P_p(d) ≥ P_k(d) > S_k(d)`
+  have hdvd : ∀ k q p : ℕ, 0 < q → q ≤ k → envelope d ≤ bandVal k q d → p.Prime → p ≤ k →
+      p ∣ n := by
+    intro k q p hq hqk h hp hpk
     by_contra hpn
-    exact absurd ((stair_ge hi d).trans (hP p hp hpn)) (not_le.mpr h)
+    have h1 := bandVal_lt_stair (hp.two_le.trans hpk) hq hqk (by linarith : d < 1)
+    have h2 := stair_anti hp.two_le hpk (by linarith : d ≤ 1)
+    linarith [hP p hp hpn]
   rcases le_or_gt d (1 / 4) with h4 | h4
   · -- `1/(k+2) ≤ d ≤ 1/(k+1)`, `k ≥ 3`
     set m := ⌊1 / d⌋₊ with hmd
@@ -657,14 +612,23 @@ theorem envelope_loss {c d : ℝ} {n : ℕ} (hn : 0 < n) (hc : 0 < c) (hd : 0 < 
   rcases le_total d (921 / 3080) with h | h6
   · have e1 := (env_le C.c2 (by norm_num)).1 h
     have e2 := (env_le C.c1 (by norm_num)).2 h5
-    refine loss_seven' hn (hdvd 7 2 (by norm_num) (by norm_num) ?_) h5 h e1 (by linarith)
-    norm_num [sum_range_succ]; linarith
+    have e : envelope d ≤ bandVal 7 2 d := by
+      exact le_bandVal (by norm_num; linarith) (by norm_num; linarith)
+    have h7 := hdvd 7 2 7 (by norm_num) (by norm_num) e (by norm_num) le_rfl
+    exact (bands_loss (r := 5) hn h7 (by norm_num) (by norm_num) (by norm_num)
+      (by norm_num; linarith) fun hcd => by
+        have := bands_direct (k := 7) (q := 5) (h := 3) (c := c) hn h7 (by norm_num) (by norm_num)
+          (by norm_num) (by norm_num; linarith)
+        norm_num at this ⊢; linarith).mono e
   rcases le_total d (67 / 220) with h | h7
   · have e1 := (env_le C.c3 (by norm_num)).1 h
     have e2 := (env_le C.c2 (by norm_num)).2 h6
-    have d2 := hdvd 2 1 (by norm_num) (by norm_num) (by norm_num [sum_range_succ]; linarith)
-    have d5 := hdvd 5 2 (by norm_num) (by norm_num) (by norm_num [sum_range_succ]; linarith)
-    exact loss_ten hn (by omega) h6 h e1 (by linarith)
+    have e : envelope d ≤ bandVal 10 3 d := by
+      exact le_bandVal (by norm_num; linarith) (by norm_num; linarith)
+    have d2 := hdvd 10 3 2 (by norm_num) (by norm_num) e (by norm_num) (by norm_num)
+    have d5 := hdvd 10 3 5 (by norm_num) (by norm_num) e (by norm_num) (by norm_num)
+    exact (bands_loss (r := 7) hn (by omega) (by norm_num) (by norm_num) (by norm_num)
+      (by norm_num; linarith) fun hcd => bands_ten hn (by omega) (by linarith)).mono e
   rcases le_total d (23 / 60) with h | h8
   · have e1 := (env_le C.c4 (by norm_num)).1 h
     have e2 := (env_le C.c3 (by norm_num)).2 h7
@@ -674,13 +638,25 @@ theorem envelope_loss {c d : ℝ} {n : ℕ} (hn : 0 < n) (hc : 0 < c) (hd : 0 < 
   rcases le_total d (59 / 140) with h | h9
   · have e1 := (env_le C.c5 (by norm_num)).1 h
     have e2 := (env_le C.c4 (by norm_num)).2 h8
-    refine loss_five hn (hdvd 5 2 (by norm_num) (by norm_num) ?_) h8 h e1 (by linarith)
-    norm_num [sum_range_succ]; linarith
+    have e : envelope d ≤ bandVal 5 2 d := by
+      exact le_bandVal (by norm_num; linarith) (by norm_num; linarith)
+    have h5 := hdvd 5 2 5 (by norm_num) (by norm_num) e (by norm_num) le_rfl
+    exact (bands_loss (r := 3) hn h5 (by norm_num) (by norm_num) (by norm_num)
+      (by norm_num; linarith) fun hcd => by
+        have := bands_direct (k := 5) (q := 3) (h := 2) (c := c) hn h5 (by norm_num) (by norm_num)
+          (by norm_num) (by norm_num; linarith)
+        norm_num at this ⊢; linarith).mono e
   rcases le_total d (37 / 84) with h | h10
   · have e1 := (env_le C.c6 (by norm_num)).1 h
     have e2 := (env_le C.c5 (by norm_num)).2 h9
-    refine loss_seven hn (hdvd 7 3 (by norm_num) (by norm_num) ?_) h9 h e1 (by linarith)
-    norm_num [sum_range_succ]; linarith
+    have e : envelope d ≤ bandVal 7 3 d := by
+      exact le_bandVal (by norm_num; linarith) (by norm_num; linarith)
+    have h7 := hdvd 7 3 7 (by norm_num) (by norm_num) e (by norm_num) le_rfl
+    exact (bands_loss (r := 4) hn h7 (by norm_num) (by norm_num) (by norm_num)
+      (by norm_num; linarith) fun hcd => by
+        have := bands_direct (k := 7) (q := 4) (h := 3) (c := c) hn h7 (by norm_num) (by norm_num)
+          (by norm_num) (by norm_num; linarith)
+        norm_num at this ⊢; linarith).mono e
   · have e2 := (env_le C.c6 (by norm_num)).2 h10
     refine (band_loss 1 hn hc hd hd2).mono ?_
     rw [min_eq_left (by norm_num; linarith)]; norm_num; linarith
