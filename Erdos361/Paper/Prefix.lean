@@ -9,7 +9,8 @@ Everything is deduced from the structure `Rows` alone.  Notation: `z = 1/(p-1)` 
 
 * `two_prefix_split`: complementary pairs are paid by `P`, the rest are two prefixes;
 * `prefix_gap` : (B), the triangular lower bound for the gaps and the upper bound for the safe layers;
-* `areaF`, `areaf`: the arithmetic-progression sum `F` and its relaxation `f`; `Area` collects the
+* `areaF`, `areaf`: the arithmetic-progression sum `F` and its relaxation `f`, both suprema of the
+  affine functions `areaLine`; `Area` collects the
   properties used of either of them (`Area.areaF`, `Area.areaf`);
 * `two_prefix_core`: the two-prefix estimate with an arbitrary first estimate `U` and conditions for
   every slope `a` (used for the sparse case of §11);
@@ -224,21 +225,59 @@ theorem exists_sum_pos_part (b : ℝ) {c : ℝ} (hc : 0 ≤ c) (N : ℕ) :
       have : (i : ℝ) ≤ N := by exact_mod_cast Nat.lt_succ_iff.mp (mem_range.mp hi)
       nlinarith
 
+/-- The affine functions `ℓ_σ(a,b) = σ b - a σ (σ + z)/2`, `σ ≥ 0`.  `f` is their supremum, and `F` the
+maximum over `σ ∈ {0, z, …, N z}`. -/
+def areaLine (z σ a b : ℝ) : ℝ := σ * b - a * σ * (σ + z) / 2
+
+theorem areaLine_le_areaF {N n : ℕ} (hn : n ≤ N) {z : ℝ} (hz : 0 ≤ z) (a b : ℝ) :
+    areaLine z (n * z) a b ≤ areaF N z a b := by
+  refine le_trans (le_of_eq ?_) (sum_le_areaF hn hz a b)
+  have e := sum_progression b (z * a) n
+  simp only [← mul_assoc] at e
+  rw [e]; unfold areaLine; ring
+
+theorem exists_areaF_line {N : ℕ} {z a : ℝ} (hz : 0 ≤ z) (ha : 0 ≤ a) (b : ℝ) :
+    ∃ n ≤ N, areaF N z a b = areaLine z (n * z) a b := by
+  obtain ⟨k, hk, e⟩ := exists_sum_pos_part b (mul_nonneg hz ha) N
+  refine ⟨k, hk, ?_⟩
+  have e2 := sum_progression b (z * a) k
+  simp only [← mul_assoc] at e e2
+  unfold areaF areaLine
+  rw [e, e2]; ring
+
+theorem areaLine_le_areaf {z σ a : ℝ} (hσ : 0 ≤ σ) (ha : 0 < a) (b : ℝ) :
+    areaLine z σ a b ≤ areaf z a b := by
+  unfold areaLine areaf
+  rw [le_div_iff₀ (by linarith)]
+  set M := max 0 (b - z * a / 2) with hM
+  have h2 := mul_le_mul_of_nonneg_left (le_max_right 0 (b - z * a / 2)) (mul_nonneg hσ ha.le)
+  nlinarith [sq_nonneg (M - σ * a)]
+
+theorem exists_areaf_line (z : ℝ) {a : ℝ} (ha : 0 < a) (b : ℝ) :
+    ∃ σ, 0 ≤ σ ∧ areaf z a b = areaLine z σ a b := by
+  set M := max 0 (b - z * a / 2) with hM
+  have h0 : 0 ≤ M := le_max_left _ _
+  have h1 : M * M = M * (b - z * a / 2) := by
+    rcases max_choice 0 (b - z * a / 2) with h | h
+    · rw [hM, h]; ring
+    · rw [hM, h]
+  refine ⟨M / a, by positivity, ?_⟩
+  unfold areaLine areaf
+  rw [← hM]
+  field_simp
+  linear_combination 2 * h1
+
 /-- `F ≤ f`. -/
 theorem areaF_le_areaf {N : ℕ} {z a : ℝ} (hz : 0 ≤ z) (ha : 0 < a) (b : ℝ) :
     areaF N z a b ≤ areaf z a b := by
-  obtain ⟨k, -, e⟩ := exists_sum_pos_part b (mul_nonneg hz ha.le) N
-  unfold areaF areaf
-  simp only [← mul_assoc] at e
-  rw [e, le_div_iff₀ (by linarith)]
-  have e2 := sum_progression b (z * a) k
-  simp only [← mul_assoc] at e2
-  rw [e2]
-  have hs : 0 ≤ (k : ℝ) * z := by positivity
-  set M := max 0 (b - z * a / 2) with hM
-  have h1 : b - z * a / 2 ≤ M := le_max_right _ _
-  have h2 := mul_le_mul_of_nonneg_left h1 (mul_nonneg hs ha.le)
-  nlinarith [sq_nonneg (M - (k : ℝ) * z * a)]
+  obtain ⟨n, -, e⟩ := exists_areaF_line (N := N) hz ha.le b
+  rw [e]
+  exact areaLine_le_areaf (by positivity) ha b
+
+theorem areaLine_anti {z σ a a' : ℝ} (hz : 0 ≤ z) (hσ : 0 ≤ σ) (h : a ≤ a') (b : ℝ) :
+    areaLine z σ a' b ≤ areaLine z σ a b := by
+  have := mul_le_mul_of_nonneg_right h (by positivity : 0 ≤ σ * (σ + z) / 2)
+  unfold areaLine; linarith
 
 /-- The trapezoid estimate `w²/(2a) ≤ F(a,w) + z w / 2`. -/
 theorem trapezoid {N : ℕ} {z a w : ℝ} (hz : 0 < z) (ha : 0 < a) (hw : 0 ≤ w)
@@ -265,27 +304,11 @@ theorem posPart_lin {s : ℝ} (h0 : 0 ≤ s) (h1 : s ≤ 1) (a b : ℝ) :
   exact add_le_add (mul_le_mul_of_nonneg_left (le_max_right _ _) h1')
     (mul_le_mul_of_nonneg_left (le_max_right _ _) h0)
 
-/-- Square of a positive part over a positive affine function is convex. -/
-theorem sq_div_lin {s : ℝ} (h0 : 0 ≤ s) (h1 : s ≤ 1) {n0 n1 d0 d1 : ℝ} (hd0 : 0 < d0)
-    (hd1 : 0 < d1) :
-    (max 0 ((1 - s) * n0 + s * n1)) ^ 2 / ((1 - s) * d0 + s * d1) ≤
-      (1 - s) * ((max 0 n0) ^ 2 / d0) + s * ((max 0 n1) ^ 2 / d1) := by
-  have h1' : 0 ≤ 1 - s := by linarith
-  have hd : 0 < (1 - s) * d0 + s * d1 := by
-    rcases h0.eq_or_lt with rfl | h
-    · simpa using hd0
-    · have := mul_pos h hd1; have := mul_nonneg h1' hd0.le; linarith
-  have a1 := posPart_lin h0 h1 n0 n1
-  obtain ⟨q0, e0⟩ : ∃ q, max 0 n0 = q * d0 := ⟨max 0 n0 / d0, by field_simp⟩
-  obtain ⟨q1, e1⟩ : ∃ q, max 0 n1 = q * d1 := ⟨max 0 n1 / d1, by field_simp⟩
-  have a2 := pow_le_pow_left₀ (le_max_left _ _) a1 2
-  rw [div_le_iff₀ hd]
-  refine a2.trans ?_
-  rw [e0, e1]
-  have f0 : (q0 * d0) ^ 2 / d0 = q0 ^ 2 * d0 := by field_simp
-  have f1 : (q1 * d1) ^ 2 / d1 = q1 ^ 2 * d1 := by field_simp
-  rw [f0, f1]
-  nlinarith [mul_nonneg (mul_nonneg (mul_nonneg h1' h0) (mul_pos hd0 hd1).le) (sq_nonneg (q0 - q1))]
+private theorem convex_pos {s a0 a1 : ℝ} (h0 : 0 ≤ s) (h1 : s ≤ 1) (ha0 : 0 < a0) (ha1 : 0 < a1) :
+    0 < (1 - s) * a0 + s * a1 := by
+  rcases h0.eq_or_lt with rfl | h
+  · simpa using ha0
+  · have := mul_pos h ha1; have := mul_nonneg (sub_nonneg.mpr h1) ha0.le; linarith
 
 /-- The properties of `B = F` or `B = f` used in the two-prefix estimate. -/
 structure Area (N : ℕ) (z : ℝ) (B : ℝ → ℝ → ℝ) : Prop where
@@ -303,16 +326,17 @@ theorem Area.areaF (N : ℕ) {z : ℝ} (hz : 0 ≤ z) : Area N z (areaF N z) whe
     have : 0 ≤ ((i : ℝ) + 1) * z * a := by positivity
     linarith
   anti a a' b ha h := by
-    refine mul_le_mul_of_nonneg_left (sum_le_sum fun i _ => max_le_max le_rfl ?_) hz
-    have := mul_le_mul_of_nonneg_left h (by positivity : 0 ≤ ((i : ℝ) + 1) * z)
-    linarith
-  lin s a0 a1 b0 b1 h0 h1 _ _ := by
-    unfold Paper.areaF
-    rw [mul_left_comm (1 - s) z, mul_left_comm s z, ← mul_add, mul_sum (a := 1 - s),
-      mul_sum (a := s), ← sum_add_distrib]
-    refine mul_le_mul_of_nonneg_left (sum_le_sum fun i _ => ?_) hz
-    refine le_trans (le_of_eq ?_) (posPart_lin h0 h1 _ _)
-    congr 1; ring
+    obtain ⟨n, hn, e⟩ := exists_areaF_line (N := N) hz (ha.le.trans h) b
+    rw [e]
+    exact (areaLine_anti hz (by positivity) h b).trans (areaLine_le_areaF hn hz a b)
+  lin s a0 a1 b0 b1 h0 h1 ha0 ha1 := by
+    obtain ⟨n, hn, e⟩ := exists_areaF_line (N := N) hz (convex_pos h0 h1 ha0 ha1).le
+      ((1 - s) * b0 + s * b1)
+    have e0 := mul_le_mul_of_nonneg_left (areaLine_le_areaF hn hz a0 b0) (sub_nonneg.mpr h1)
+    have e1 := mul_le_mul_of_nonneg_left (areaLine_le_areaF hn hz a1 b1) h0
+    rw [e]
+    refine le_trans (le_of_eq ?_) (add_le_add e0 e1)
+    unfold areaLine; ring
 
 theorem Area.areaf (N : ℕ) {z : ℝ} (hz : 0 ≤ z) : Area N z (areaf z) where
   ge _ b ha := areaF_le_areaf hz ha b
@@ -321,18 +345,16 @@ theorem Area.areaf (N : ℕ) {z : ℝ} (hz : 0 ≤ z) : Area N z (areaf z) where
     unfold Paper.areaf
     rw [max_eq_left (by linarith)]; simp
   anti a a' b ha h := by
-    have := mul_le_mul_of_nonneg_left h hz
-    exact div_le_div₀ (by positivity)
-      (pow_le_pow_left₀ (le_max_left _ _) (max_le_max le_rfl (by linarith)) 2) (by linarith)
-      (by linarith)
+    obtain ⟨σ, hσ, e⟩ := exists_areaf_line z (ha.trans_le h) b
+    rw [e]
+    exact (areaLine_anti hz hσ h b).trans (areaLine_le_areaf hσ ha b)
   lin s a0 a1 b0 b1 h0 h1 ha0 ha1 := by
-    have := sq_div_lin h0 h1 (n0 := b0 - z * a0 / 2) (n1 := b1 - z * a1 / 2)
-      (d0 := 2 * a0) (d1 := 2 * a1) (by linarith) (by linarith)
-    unfold Paper.areaf
-    refine le_trans (le_of_eq ?_) this
-    congr 1
-    · congr 2; ring
-    · ring
+    obtain ⟨σ, hσ, e⟩ := exists_areaf_line z (convex_pos h0 h1 ha0 ha1) ((1 - s) * b0 + s * b1)
+    have e0 := mul_le_mul_of_nonneg_left (areaLine_le_areaf (z := z) hσ ha0 b0) (sub_nonneg.mpr h1)
+    have e1 := mul_le_mul_of_nonneg_left (areaLine_le_areaf (z := z) hσ ha1 b1) h0
+    rw [e]
+    refine le_trans (le_of_eq ?_) (add_le_add e0 e1)
+    unfold areaLine; ring
 
 theorem Area.nonneg {N : ℕ} {z : ℝ} {B : ℝ → ℝ → ℝ} (hB : Area N z B) (hz : 0 ≤ z) {a : ℝ}
     (ha : 0 < a) (b : ℝ) : 0 ≤ B a b := (areaF_nonneg hz a b).trans (hB.ge a b ha)
@@ -652,13 +674,12 @@ theorem EndD.of_areaf {r x y P W H : ℝ} (hz : 0 ≤ z) (hθ : 0 < θ) (hr : 1 
 
 theorem areaf_lin_z {s z0 z1 a : ℝ} (h0 : 0 ≤ s) (h1 : s ≤ 1) (ha : 0 < a) (b : ℝ) :
     areaf ((1 - s) * z0 + s * z1) a b ≤ (1 - s) * areaf z0 a b + s * areaf z1 a b := by
-  have := sq_div_lin h0 h1 (n0 := b - z0 * a / 2) (n1 := b - z1 * a / 2)
-    (d0 := 2 * a) (d1 := 2 * a) (by linarith) (by linarith)
-  unfold Paper.areaf
-  refine le_trans (le_of_eq ?_) this
-  congr 1
-  · congr 2; ring
-  · ring
+  obtain ⟨σ, hσ, e⟩ := exists_areaf_line ((1 - s) * z0 + s * z1) ha b
+  have e0 := mul_le_mul_of_nonneg_left (areaLine_le_areaf (z := z0) hσ ha b) (sub_nonneg.mpr h1)
+  have e1 := mul_le_mul_of_nonneg_left (areaLine_le_areaf (z := z1) hσ ha b) h0
+  rw [e]
+  refine le_trans (le_of_eq ?_) (add_le_add e0 e1)
+  unfold areaLine; ring
 
 /-- For `B = f`, (D) can also be interpolated in `z`. -/
 theorem EndD.lin_z {s z0 z1 r x y P W H : ℝ} (h0 : 0 ≤ s) (h1 : s ≤ 1) (hθ : 0 < θ) (hr : 1 < r)
