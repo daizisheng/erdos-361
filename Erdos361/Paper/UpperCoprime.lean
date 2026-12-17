@@ -1,5 +1,5 @@
 import Erdos361.Paper.UpperThree
-import Erdos361.Paper.Vacancy
+import Erdos361.Paper.SafeDivisor
 import Erdos361.Paper.Budget
 import Erdos361.Paper.Statements
 
@@ -26,78 +26,48 @@ namespace Erdos361.Paper
 
 /-! ## The claim on the short interval -/
 
-/-- `Φ_a(1 - a) + Φ_a(1 - c) < 3` for `a ≥ c > 0` and `a + c > 1/2`. -/
-theorem phi_sum_lt {a c : ℝ} (hc : 0 < c) (hca : c ≤ a) (h : 1 / 2 < a + c) :
-    Phi a (1 - a) + Phi a (1 - c) < 3 := by
-  have ha : 0 < a := by linarith
-  rw [Phi_eq_sum ha (N := 3) (by push_cast; linarith),
-    Phi_eq_sum ha (N := 3) (by push_cast; linarith)]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.cast_zero, zero_mul,
-    sub_zero, Nat.cast_one, one_mul, Nat.cast_ofNat]
-  rcases max_cases 0 (1 - a) with ⟨e1, _⟩ | ⟨e1, _⟩ <;>
-  rcases max_cases 0 (1 - a - a) with ⟨e2, _⟩ | ⟨e2, _⟩ <;>
-  rcases max_cases 0 (1 - a - 2 * a) with ⟨e3, _⟩ | ⟨e3, _⟩ <;>
-  rcases max_cases 0 (1 - c) with ⟨e4, _⟩ | ⟨e4, _⟩ <;>
-  rcases max_cases 0 (1 - c - a) with ⟨e5, _⟩ | ⟨e5, _⟩ <;>
-  rcases max_cases 0 (1 - c - 2 * a) with ⟨e6, _⟩ | ⟨e6, _⟩ <;>
-  rw [e1, e2, e3, e4, e5, e6] <;> linarith
-
-/-- Let `A ⊆ P` absorb the monoid `P`, with no points of `A` and `P` summing to `(1/2, θ)`,
-`θ ∈ 6H`.  Then `μ(P[s]) + μ(A[s]) ≤ s/2` for `0 < s ≤ 1/6`. -/
-theorem low_claim {H : Type*} [AddCommGroup H] [Fintype H] {P A : H → Set ℝ} (hP : RelSource P)
-    (hAm : ∀ q, MeasurableSet (A q)) (hAP : ∀ q, A q ⊆ P q)
-    (hadd : ∀ g h s t, s ∈ A g → t ∈ P h → s + t ∈ A (g + h)) {θ : H} (hθ : InMul 6 θ)
+/-- Let `A ⊆ P`, with no points of `A` and `P` summing to `(1/2, θ)`, `θ ∈ 6H`.  Then
+`μ(P[s]) + μ(A[s]) ≤ s/2` for `0 < s ≤ 1/6`: after rescaling time by two, `A` lies in the safe set
+of `P` for the target `(1, θ)`, and the safe divisor bound applies at the cutoff `2s ≤ 1/3`. -/
+theorem low_claim {H : Type} [AddCommGroup H] [Fintype H] {P A : H → Set ℝ} (hP : RelSource P)
+    (hAP : ∀ q, A q ⊆ P q) {θ : H} (hθ : InMul 6 θ)
     (hno : ∀ g s, s ∈ A g → 1 / 2 - s ∉ P (θ - g)) {s : ℝ} (hs : 0 < s) (hs6 : s ≤ 1 / 6)
     {t₀ : ℝ} {g₀ : H} (ht₀ : t₀ ∈ A g₀) (hts : t₀ ≤ 1 / 2 - s) :
     prefixMass P s + prefixMass A s ≤ s / 2 := by
-  classical
   rcases (CoreJia.prefixMass_nonneg A s).eq_or_lt with hz | hz
   · have := half_of_hole hP (h := s) (t := 1 / 2 - t₀) hs.le (by linarith) (hno g₀ t₀ ht₀)
     linarith
-  by_contra hcon
-  push Not at hcon
-  have hle : prefixMass A s ≤ prefixMass P s := prefixMass_mono_set hAP s
-  set K := labels P s with hK
-  let _ : Fintype K := Fintype.ofFinite K
-  have hsP : ∀ g, (P g ∩ Icc 0 s).Nonempty → g ∈ K := fun g ⟨t, ht, hts⟩ => labels_mem ht hts
-  -- the labels generate a subgroup of index at most 3, which contains `6H`
-  have hi0 : 0 < K.index := Nat.pos_of_ne_zero K.index_ne_zero_of_finite
-  have hi4 : K.index < 4 := by
+  -- rescale time by two
+  set N : H → Set ℝ := fun g => (fun y => (1 / 2 : ℝ) * y) ⁻¹' (P g) with hN
+  have hNr : RelSource N := scaled_rel hP (by norm_num)
+  have hsub : ∀ g, (fun y => (1 / 2 : ℝ) * y) ⁻¹' (A g) ⊆ safe N θ g := fun g t ht =>
+    ⟨hAP g ht, fun hc => hno g _ ht (by
+      rw [show (1 : ℝ) / 2 - 1 / 2 * t = 1 / 2 * (1 - t) by ring]; exact hc)⟩
+  have scN := prefixMass_scaled P (τ := (1 / 2 : ℝ)) (by norm_num) s
+  have scA := prefixMass_scaled A (τ := (1 / 2 : ℝ)) (by norm_num) s
+  rw [show s / (1 / 2 : ℝ) = 2 * s by ring] at scN scA
+  rw [← hN] at scN
+  have hmono := prefixMass_mono_set hsub (2 * s)
+  obtain ⟨hin, hout⟩ := safe_divisor hNr (η := θ) (by linarith : 0 < 2 * s) (by linarith) (n := 3)
+    (by push_cast; linarith)
+  set K := labels N (2 * s)
+  suffices h : (prefixMass N (2 * s) + prefixMass (safe N θ) (2 * s)) / 2 ≤ 2 * s / 4 by linarith
+  by_cases hθK : θ ∈ K
+  · refine (hin hθK).trans (div_le_div_of_nonneg_left (by linarith) (by norm_num) ?_)
+    have := one_le_index K
+    push_cast; linarith
+  · -- a subgroup of index at most 3 contains `6H`
+    refine (hout hθK).trans (div_le_div_of_nonneg_left (by linarith) (by norm_num) ?_)
+    have hi0 : 0 < K.index := Nat.pos_of_ne_zero K.index_ne_zero_of_finite
+    suffices h4 : 4 ≤ K.index by exact_mod_cast h4
     by_contra h4
-    have h4' : (4 : ℝ) ≤ K.index := by exact_mod_cast not_lt.mp h4
-    have hcap := CoreJiaOrdinaryThird.support_capacity (Ω := P) K hs.le hsP
-    linarith [div_le_div_of_nonneg_left hs.le (by norm_num) h4']
-  have hθK : θ ∈ K := by
-    obtain ⟨g, rfl⟩ := hθ
-    have h6 : K.index ∣ 6 := by interval_cases K.index <;> norm_num
+    have h6 : K.index ∣ 6 := by
+      have : K.index < 4 := by omega
+      interval_cases K.index <;> norm_num
     obtain ⟨m, hm⟩ := h6
-    rw [hm, mul_comm, mul_nsmul']
-    exact K.nsmul_mem (K.nsmul_index_mem g) m
-  have eP := restrict_mass' K hsP
-  have eA := restrict_mass' K (X := A) (d := s) fun g ⟨t, ht, hts⟩ => hsP g ⟨t, hAP g ht, hts⟩
-  have hi := one_le_index K
-  have hP' := restrict_rel hP K
-  have hgen : labels (fun k : K => P k) s = ⊤ := AddSubgroup.closure_preimage_eq_top _
-  set a := prefixMass (fun k : K => P k) s with ha
-  set c := prefixMass (fun k : K => A k) s with hc
-  have hc0 : 0 < c := by rw [eA]; positivity
-  have hca : c ≤ a := prefixMass_mono_set (fun k : K => hAP k) s
-  have hac : s / 2 < a + c := by rw [eP, eA, ← mul_add]; nlinarith
-  have ha0 : 0 < a := hc0.trans_le hca
-  -- the deficits of both sets up to time `1/2`
-  have v1 := vacancy_phi hP' hs hgen ha0 (fun q => (hP'.closed q).measurableSet)
-    (fun _ => subset_rfl) hP'.additive ha0 (1 / 2)
-  have v2 := vacancy_phi hP' hs hgen ha0 (B := fun k : K => A k) (fun q => hAm q)
-    (fun q => hAP q) (fun g h s t hs ht => hadd g h s t hs ht) hc0 (1 / 2)
-  have h1 := reflect_pair (X := fun k : K => A k) (Y := fun k : K => P k) (fun q => hAm q)
-    (fun q => (hP'.closed q).measurableSet) (by norm_num : (0 : ℝ) ≤ 1 / 2) ⟨θ, hθK⟩
-    (fun g x y hx hy _ _ hxy => hno g x hx (by
-      rw [show (1 : ℝ) / 2 - x = y by linarith]; simpa using hy))
-  have h2 := phi_sum_lt (a := a / s) (c := c / s) (by positivity)
-    (div_le_div_of_nonneg_right hca hs.le) (by rw [← add_div, lt_div_iff₀ hs]; linarith)
-  have h3 := mul_lt_mul_of_pos_left h2 hs
-  rw [mul_add] at h3
-  linarith
+    obtain ⟨g, rfl⟩ := hθ
+    rw [hm, mul_comm, mul_nsmul'] at hθK
+    exact hθK (K.nsmul_mem (K.nsmul_index_mem g) m)
 
 /-! ## Kernels of order 2 -/
 
@@ -180,11 +150,8 @@ theorem two_kernel {π : G →+ H} (hπ : Function.Surjective π) (hk : Nat.card
       obtain ⟨y, hy⟩ := inMul_of_not_dvd Nat.prime_three h3 (π g)
       exact ⟨y, by rw [show 6 = 3 * 2 by rfl, mul_nsmul, hy, map_nsmul]⟩
     obtain ⟨g₀, t₀, ht₀, htd⟩ := exists_point_of_pos hu
-    have hA := low_claim hP (hαm 0)
-      (fun q => layer_mono_source π (CoreJiaR7.safe_subset M ν) 0 q)
-      (fun g h s t hs ht => by
-        have := layer_add π hp (fun g g' s u hs hu => CoreJiaR7.safe_add hM hs hu) hs ht
-        simpa using this) hθ (hhalf _ hξ) (s := 1 / 2 - d) (by linarith) (by linarith) ht₀
+    have hA := low_claim hP (fun q => layer_mono_source π (CoreJiaR7.safe_subset M ν) 0 q) hθ
+      (hhalf _ hξ) (s := 1 / 2 - d) (by linarith) (by linarith) ht₀
       (by linarith [htd.2])
     have hwin := reflect_window (hαm 0) (layer_measurable π hMm 0) (a := 1 / 2 - d) (c := d)
       (τ := 1 / 2) (by linarith) (by ring) (π (2 • g)) (fun g s t hs ht _ _ hst =>

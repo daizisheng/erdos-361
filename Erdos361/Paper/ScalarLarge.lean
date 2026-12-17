@@ -1,4 +1,5 @@
 import Erdos361.Paper.ScalarComplete
+import Erdos361.Paper.Center
 
 /-!
 # The trivial group, large least safe time (E361_Unified §6, the case `3τ > L + a`)
@@ -405,6 +406,28 @@ theorem scaled_bound {M : Set ℝ} (hcl : IsClosed M) (h0 : ∀ t ∈ M, 0 ≤ t
     ENNReal.toReal_ofReal (abs_nonneg _), abs_of_pos (inv_pos.2 hc)] at hw
   exact (inv_mul_le_iff₀ hc).1 hw
 
+/-- `S(v) ≤ v/5` for `0 < v ≤ 5/16`: the divisor bound with `4v ≤ 1` up to `1/4`, then the
+staircase formula. -/
+theorem envelope_le_fifth {v : ℝ} (hv : 0 < v) (hv5 : v ≤ 5 / 16) : envelope v ≤ v / 5 := by
+  rcases le_total v (1 / 4) with h4 | h4
+  · refine (CoreJia.Ordinary.envelope_le_ordinarySup (0 : Unit) hv.le).trans ?_
+    refine csSup_le ⟨0, Or.inl rfl⟩ ?_
+    rintro x (rfl | ⟨Ω, hΩ, rfl⟩)
+    · positivity
+    · obtain ⟨k, hk, hb⟩ := divisor_bound_top (Shortcut.W8UP.rel_of_adm hΩ) hv zero_le_one
+        hΩ.avoids (Subsingleton.elim _ _)
+      have := divisor_line_le hv (n := 4) hk (by push_cast; linarith)
+      norm_num at this
+      exact hb.trans this
+  have C := Window.corners_envelope
+  rcases le_total v (79 / 280) with h1 | h1
+  · linarith [envelope_mono h1, C.c1]
+  rcases le_total v (921 / 3080) with h2 | h2
+  · linarith [envelope_mono h2, C.c2]
+  rcases le_total v (67 / 220) with h3 | h3
+  · linarith [envelope_mono h3, C.c3]
+  · linarith [env_lip (by norm_num) h3, C.c3]
+
 namespace Src
 variable {M J : Set ℝ} {a τ : ℝ} (h : Src M J a τ)
 include h
@@ -443,20 +466,12 @@ theorem large_min {d : ℝ} (hd2 : d ≤ 1 / 2) (hτd : τ < d) (h3 : 1 + 2 * a 
   have hscale := scaled_bound h.closed h.nonneg h.zero h.add hc0 hcM hu0 (by linarith)
   rw [hcu] at hscale
   have hJ := h.massJ_le hτd.le
-  have key {B : ℝ} (hB : envelope u ≤ B) (hB0 : 0 ≤ B) :
-      intervalMass M d + intervalMass J d ≤ 2 * d - 1 + 16 / 27 * (1 / 2 + B) + ε := by
-    have h1 := mul_le_mul_of_nonneg_left hB hc0.le
-    have h2 := mul_le_mul_of_nonneg_right hc16.le (by linarith : 0 ≤ 1 / 2 + B)
-    linarith
-  rcases le_total d (134 / 315) with hd | hd
-  · have := key ((envelope_mono (by linarith : u ≤ 23 / 60)).trans Window.corners_envelope.c4)
-      (by norm_num)
-    have h1 := env_lip (by linarith [h.a_pos]) hd
-    have h2 := env_lip (d := 134 / 315) (e := 3 / 7) (by norm_num) (by norm_num)
-    linarith [env_three_sevenths]
-  · have hu7 : u ≤ 79 / 280 := by rw [hu, div_le_iff₀ hc0]; linarith
-    have := key ((envelope_mono hu7).trans Window.corners_envelope.c1) (by norm_num)
-    linarith [env_lip (by linarith) hd2, env_half]
+  have h1 := mul_le_mul_of_nonneg_left (envelope_le_fifth hu0 hu5) hc0.le
+  have h2 : c * (u / 5) = (c - d) / 5 := by rw [← hcu]; ring
+  -- `F + T ≤ 9d/5 - 79/135 + ε`
+  rcases le_total d (37 / 84) with hd | hd
+  · linarith [env_chord (by linarith [h.a_pos]) hd]
+  · linarith [env_line (by linarith) hd2]
 
 end Src
 
